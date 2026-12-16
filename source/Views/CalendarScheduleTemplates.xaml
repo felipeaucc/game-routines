@@ -1,0 +1,40 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:local="clr-namespace:GameRoutines">
+    <Style x:Key="CalendarField" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+        <Setter Property="Height" Value="30" />
+        <Setter Property="Padding" Value="6,3" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="MaxDropDownHeight" Value="240" />
+    </Style>
+
+    <DataTemplate x:Key="MonthlyDate">
+        <StackPanel>
+            <ComboBox Width="80" Style="{StaticResource CalendarField}"
+                      AutomationProperties.Name="Day of month"
+                      ItemsSource="{x:Static local:CalendarSchedule.MonthlyDays}"
+                      SelectedItem="{Binding MonthlyDay, Mode=TwoWay, NotifyOnSourceUpdated=True}" />
+            <TextBlock Margin="0,3,0,0" Opacity="0.75" TextWrapping="Wrap"
+                       Text="Shorter months use the last day." />
+        </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate x:Key="YearlyDate">
+        <StackPanel>
+            <StackPanel Orientation="Horizontal">
+                <ComboBox Width="150" Style="{StaticResource CalendarField}"
+                          AutomationProperties.Name="Month"
+                          ItemsSource="{x:Static local:CalendarSchedule.Months}"
+                          DisplayMemberPath="Value" SelectedValuePath="Key"
+                          SelectedValue="{Binding SelectedMonth, Mode=TwoWay, NotifyOnSourceUpdated=True}" />
+                <ComboBox Width="80" Margin="10,0,0,0" Style="{StaticResource CalendarField}"
+                          AutomationProperties.Name="Day of month"
+                          ItemsSource="{Binding YearlyDays}"
+                          SelectedItem="{Binding Day, Mode=TwoWay, NotifyOnSourceUpdated=True}" />
+            </StackPanel>
+            <TextBlock Margin="0,3,0,0" Opacity="0.75" TextWrapping="Wrap"
+                       Text="Feb 29 uses Feb 28 in non-leap years." />
+        </StackPanel>
+    </DataTemplate>
+</ResourceDictionary>

@@ -6,6 +6,8 @@ namespace GameRoutines
 {
     public static class ScheduleCalculator
     {
+        internal const int MaximumReminderDays = 365;
+
         private static readonly string[] AcceptedTimeFormats =
         {
             @"h\:mm",
@@ -88,7 +90,9 @@ namespace GameRoutines
             DateTime? biWeeklyAnchorLocal,
             out DateTime occurrence)
         {
-            if (cadence == ResetCadence.Never)
+            if (cadence != ResetCadence.Daily &&
+                cadence != ResetCadence.Weekly &&
+                cadence != ResetCadence.BiWeekly)
             {
                 occurrence = default(DateTime);
                 return false;
@@ -116,6 +120,14 @@ namespace GameRoutines
             DateTime? biWeeklyAnchorLocal,
             out DateTime occurrence)
         {
+            if (cadence != ReminderCadence.Daily &&
+                cadence != ReminderCadence.Weekly &&
+                cadence != ReminderCadence.BiWeekly)
+            {
+                occurrence = default(DateTime);
+                return false;
+            }
+
             if (cadence == ReminderCadence.BiWeekly)
             {
                 return TryGetMostRecentBiWeeklyOccurrence(
@@ -128,6 +140,80 @@ namespace GameRoutines
                 ? GetMostRecentDailyOccurrence(localNow, time)
                 : GetMostRecentWeeklyOccurrence(localNow, day, time);
             return true;
+        }
+
+        internal static bool IsValidDuration(int days)
+        {
+            return days >= 1 && days <= MaximumReminderDays;
+        }
+
+        internal static bool TryGetMonthlyOccurrence(
+            DateTime now, CalendarSchedule calendar, TimeSpan time, out DateTime occurrence)
+        {
+            occurrence = default(DateTime);
+            if (!calendar.IsValidMonthly)
+            {
+                return false;
+            }
+
+            var month = new DateTime(now.Year, now.Month, 1);
+            occurrence = OnCalendarDay(month.Year, month.Month, calendar.MonthlyDay, time);
+            if (occurrence > now)
+            {
+                if (month == DateTime.MinValue)
+                {
+                    return false;
+                }
+
+                month = month.AddMonths(-1);
+                occurrence = OnCalendarDay(month.Year, month.Month, calendar.MonthlyDay, time);
+            }
+
+            return true;
+        }
+
+        internal static bool TryGetYearlyOccurrence(
+            DateTime now, CalendarSchedule calendar, TimeSpan time, int days, out DateTime occurrence)
+        {
+            occurrence = default(DateTime);
+            if (!calendar.IsValidYearly || !IsValidDuration(days))
+            {
+                return false;
+            }
+
+            var start = OnCalendarDay(now.Year, calendar.Month, calendar.Day, time);
+            if (start > now)
+            {
+                if (now.Year == 1)
+                {
+                    return false;
+                }
+
+                start = OnCalendarDay(now.Year - 1, calendar.Month, calendar.Day, time);
+            }
+
+            if (days == 1)
+            {
+                occurrence = start;
+                return true;
+            }
+
+            // Multi-day events expire at midnight after the last active date.
+            // Count calendar dates even when the local clock skips or repeats an hour.
+            if ((now.Date - start.Date).Days >= days)
+            {
+                return false;
+            }
+
+            occurrence = GetMostRecentDailyOccurrence(now, time);
+            return true;
+        }
+
+        private static DateTime OnCalendarDay(int year, int month, int day, TimeSpan time)
+        {
+            // Clamp only this occurrence. The original selection anchors the next cycle.
+            var effectiveDay = Math.Min(day, DateTime.DaysInMonth(year, month));
+            return new DateTime(year, month, effectiveDay, 0, 0, 0, DateTimeKind.Local).Add(time);
         }
 
         public static DateTime GetFirstFutureWeeklyOccurrence(
