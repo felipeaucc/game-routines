@@ -98,25 +98,19 @@
         </Style>
     </UserControl.Resources>
 
-    <Grid Margin="10">
+    <Grid Margin="10" SizeChanged="SettingsGrid_SizeChanged">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="12" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <Grid Grid.Row="0">
+        <Grid x:Name="SearchArea" Grid.Row="0" Margin="272,0,0,0" MaxWidth="520">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="260" />
-                <ColumnDefinition Width="12" />
                 <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="2"
-                        MaxWidth="860"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center"
-                        Orientation="Horizontal">
-            <Grid Width="400" MinWidth="220">
+            <Grid>
                 <TextBox x:Name="GameSearchTextBox"
                          Padding="7,5"
                          VerticalContentAlignment="Center"
@@ -204,7 +198,7 @@
                     </Border>
                 </Popup>
             </Grid>
-            <Button
+            <Button Grid.Column="1"
                     Margin="8,0,0,0"
                     Padding="16,5"
                     MinWidth="90"
@@ -212,7 +206,6 @@
                     IsEnabled="{Binding CanAddSelectedGame}"
                     Command="{Binding AddGameCommand}"
                     Content="Add game" />
-            </StackPanel>
         </Grid>
 
         <Grid Grid.Row="2">
@@ -244,13 +237,16 @@
                         </Style.Triggers>
                     </Style>
                 </Grid.Style>
+                <Grid.RowDefinitions>
+                    <RowDefinition x:Name="ListRow" Height="0" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="260" />
-                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition x:Name="ListColumn" Width="272" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
-                <Grid x:Name="TrackedGamesPane" Grid.Column="0">
+                <Grid x:Name="TrackedGamesPane" Grid.Row="1" Margin="0,0,12,0">
                     <StackPanel x:Name="TrackedGamesStack" VerticalAlignment="Top">
                         <TextBlock x:Name="TrackedGamesHeader"
                                    Margin="0,0,0,6"
@@ -284,14 +280,15 @@
                     </StackPanel>
                 </Grid>
 
-                <Border Grid.Column="2"
+                <Border Grid.Row="1" Grid.Column="1"
                         Padding="14"
                         BorderBrush="{DynamicResource GameRoutinesSettingsControlBorderBrush}"
                         BorderThickness="1">
-                    <ScrollViewer Padding="0,0,18,0"
-                                  HorizontalScrollBarVisibility="Disabled"
+                    <ScrollViewer x:Name="DetailsScroll" Padding="0,0,18,0"
+                                  HorizontalScrollBarVisibility="Auto"
                                   VerticalScrollBarVisibility="Auto">
-                        <StackPanel MaxWidth="860" HorizontalAlignment="Center">
+                        <StackPanel MinWidth="550" MaxWidth="860" HorizontalAlignment="Center"
+                                    Width="{Binding ViewportWidth, ElementName=DetailsScroll}">
                             <Grid DataContext="{Binding SelectedTrackedGame}" MinHeight="160">
                                 <TextBlock HorizontalAlignment="Center"
                                            VerticalAlignment="Center"

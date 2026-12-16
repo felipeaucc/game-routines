@@ -28,6 +28,20 @@ namespace GameRoutines
             };
         }
 
+        private void SettingsGrid_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            // Keep the 190-unit labels and 360-unit fields together, with room for the scrollbar.
+            const double sidebarWidth = 272;
+            var compact = e.NewSize.Width < sidebarWidth + 620;
+            SearchArea.Margin = new Thickness(compact ? 0 : sidebarWidth, 0, 0, 0);
+            ListColumn.Width = new GridLength(compact ? 0 : sidebarWidth);
+            ListRow.Height = new GridLength(compact ? Math.Min(124, e.NewSize.Height * 0.3) : 0);
+            Grid.SetRow(TrackedGamesPane, compact ? 0 : 1);
+            Grid.SetColumn(TrackedGamesPane, compact ? 1 : 0);
+            TrackedGamesPane.Margin = compact ? new Thickness(0, 0, 0, 8) : new Thickness(0, 0, 12, 0);
+            DetailsScroll.Padding = new Thickness(0, 0, compact ? 0 : 18, 0);
+        }
+
         private void InitializeThemeResourceAliases()
         {
             Resources["GameRoutinesSettingsControlHoverBackgroundBrush"] =
