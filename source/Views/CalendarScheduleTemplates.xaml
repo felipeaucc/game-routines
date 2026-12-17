@@ -15,9 +15,21 @@
                       AutomationProperties.Name="Day of month"
                       ItemsSource="{x:Static local:CalendarSchedule.MonthlyDays}"
                       SelectedItem="{Binding MonthlyDay, Mode=TwoWay, NotifyOnSourceUpdated=True}" />
-            <TextBlock Margin="0,3,0,0" Opacity="0.75" TextWrapping="Wrap"
+            <TextBlock x:Name="ShortMonthHint" Visibility="Collapsed"
+                       Margin="0,3,0,0" Opacity="0.75" TextWrapping="Wrap"
                        Text="Shorter months use the last day." />
         </StackPanel>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding MonthlyDay}" Value="29">
+                <Setter TargetName="ShortMonthHint" Property="Visibility" Value="Visible" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding MonthlyDay}" Value="30">
+                <Setter TargetName="ShortMonthHint" Property="Visibility" Value="Visible" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding MonthlyDay}" Value="31">
+                <Setter TargetName="ShortMonthHint" Property="Visibility" Value="Visible" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
     </DataTemplate>
 
     <DataTemplate x:Key="YearlyDate">
@@ -33,8 +45,18 @@
                           ItemsSource="{Binding YearlyDays}"
                           SelectedItem="{Binding Day, Mode=TwoWay, NotifyOnSourceUpdated=True}" />
             </StackPanel>
-            <TextBlock Margin="0,3,0,0" Opacity="0.75" TextWrapping="Wrap"
+            <TextBlock x:Name="LeapDayHint" Visibility="Collapsed"
+                       Margin="0,3,0,0" Opacity="0.75" TextWrapping="Wrap"
                        Text="Feb 29 uses Feb 28 in non-leap years." />
         </StackPanel>
+        <DataTemplate.Triggers>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding Month}" Value="2" />
+                    <Condition Binding="{Binding Day}" Value="29" />
+                </MultiDataTrigger.Conditions>
+                <Setter TargetName="LeapDayHint" Property="Visibility" Value="Visible" />
+            </MultiDataTrigger>
+        </DataTemplate.Triggers>
     </DataTemplate>
 </ResourceDictionary>
