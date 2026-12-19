@@ -63,6 +63,8 @@
     <Compile Include="Views\RoutineScheduleEditor.xaml.cs">
       <DependentUpon>RoutineScheduleEditor.xaml</DependentUpon>
     </Compile>
+    <Compile Include="Settings\CalendarSchedule.cs" />
+    <Compile Include="Services\ScheduleService.cs" />
     <Compile Include="Services\ScheduleCalculator.cs" />
     <Compile Include="ViewModels\GameChecklistViewModel.cs" />
     <Compile Include="Views\GameChecklistView.xaml.cs">
@@ -142,6 +144,10 @@
       <Generator>MSBuild:Compile</Generator>
     </Page>
     <Page Include="Controls\RoutineChecklistCard.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Views\CalendarScheduleTemplates.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>

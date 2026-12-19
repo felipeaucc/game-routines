@@ -98,25 +98,19 @@
         </Style>
     </UserControl.Resources>
 
-    <Grid Margin="10">
+    <Grid Margin="10" SizeChanged="SettingsGrid_SizeChanged">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="12" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <Grid Grid.Row="0">
+        <Grid x:Name="SearchArea" Grid.Row="0" Margin="272,0,0,0" MaxWidth="520">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="260" />
-                <ColumnDefinition Width="12" />
                 <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="2"
-                        MaxWidth="860"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center"
-                        Orientation="Horizontal">
-            <Grid Width="400" MinWidth="220">
+            <Grid>
                 <TextBox x:Name="GameSearchTextBox"
                          Padding="7,5"
                          VerticalContentAlignment="Center"
@@ -204,7 +198,7 @@
                     </Border>
                 </Popup>
             </Grid>
-            <Button
+            <Button Grid.Column="1"
                     Margin="8,0,0,0"
                     Padding="16,5"
                     MinWidth="90"
@@ -212,7 +206,6 @@
                     IsEnabled="{Binding CanAddSelectedGame}"
                     Command="{Binding AddGameCommand}"
                     Content="Add game" />
-            </StackPanel>
         </Grid>
 
         <Grid Grid.Row="2">
@@ -244,13 +237,16 @@
                         </Style.Triggers>
                     </Style>
                 </Grid.Style>
+                <Grid.RowDefinitions>
+                    <RowDefinition x:Name="ListRow" Height="0" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="260" />
-                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition x:Name="ListColumn" Width="272" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
-                <Grid x:Name="TrackedGamesPane" Grid.Column="0">
+                <Grid x:Name="TrackedGamesPane" Grid.Row="1" Margin="0,0,12,0">
                     <StackPanel x:Name="TrackedGamesStack" VerticalAlignment="Top">
                         <TextBlock x:Name="TrackedGamesHeader"
                                    Margin="0,0,0,6"
@@ -284,14 +280,16 @@
                     </StackPanel>
                 </Grid>
 
-                <Border Grid.Column="2"
+                <Border Grid.Row="1" Grid.Column="1"
                         Padding="14"
                         BorderBrush="{DynamicResource GameRoutinesSettingsControlBorderBrush}"
                         BorderThickness="1">
-                    <ScrollViewer Padding="0,0,18,0"
-                                  HorizontalScrollBarVisibility="Disabled"
+                    <ScrollViewer x:Name="DetailsScroll" Padding="0,0,18,0"
+                                  HorizontalScrollBarVisibility="Auto"
                                   VerticalScrollBarVisibility="Auto">
-                        <StackPanel MaxWidth="860" HorizontalAlignment="Center">
+                        <!-- At the minimum width, the field column still fits a 150-unit picker. -->
+                        <StackPanel MinWidth="250" MaxWidth="860" HorizontalAlignment="Center"
+                                    Width="{Binding ViewportWidth, ElementName=DetailsScroll}">
                             <Grid DataContext="{Binding SelectedTrackedGame}" MinHeight="160">
                                 <TextBlock HorizontalAlignment="Center"
                                            VerticalAlignment="Center"
@@ -332,8 +330,8 @@
                                                Text="Game-level" />
                                     <Grid>
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="190" />
-                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="2*" MaxWidth="190" />
+                                            <ColumnDefinition Width="3*" />
                                         </Grid.ColumnDefinitions>
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto" />
@@ -342,13 +340,13 @@
                                         </Grid.RowDefinitions>
                                         <TextBlock Grid.Row="0" Margin="0,0,10,0" VerticalAlignment="Center" Text="Tracking" />
                                         <CheckBox Grid.Row="0" Grid.Column="1" IsChecked="{Binding Enabled}" Content="Enabled" />
-                                        <TextBlock Grid.Row="1" Margin="0,8,10,0" VerticalAlignment="Center" Text="Overall task status" />
-                                        <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,8,0,0" Orientation="Horizontal">
+                                        <TextBlock Grid.Row="1" Margin="0,8,10,0" VerticalAlignment="Center" TextWrapping="Wrap" Text="Overall task status" />
+                                        <WrapPanel Grid.Row="1" Grid.Column="1" Margin="0,8,0,0">
                                             <TextBlock FontWeight="SemiBold" Text="{Binding DisplayState, Mode=OneWay}" />
                                             <TextBlock Margin="8,0,0,0" Opacity="0.7">
                                                 <Run Text="("/><Run Text="{Binding ParticipatingRoutineCount, Mode=OneWay}"/><Run Text=" counted)"/>
                                             </TextBlock>
-                                        </StackPanel>
+                                        </WrapPanel>
                                         <CheckBox Grid.Row="2" Grid.Column="1" Margin="0,8,0,0"
                                                   VerticalContentAlignment="Top"
                                                   IsChecked="{Binding ShowIncompleteCoverIndicator, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
@@ -562,8 +560,8 @@
                                             </Style>
                                         </Grid.Style>
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="190" />
-                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="2*" MaxWidth="190" />
+                                            <ColumnDefinition Width="3*" />
                                         </Grid.ColumnDefinitions>
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto" />
@@ -578,18 +576,16 @@
                                         </Grid.RowDefinitions>
 
                                         <TextBlock Grid.Row="0" Grid.ColumnSpan="2" Margin="0,0,0,7" FontSize="15" FontWeight="SemiBold" Text="Selected routine" />
-                                        <TextBlock Grid.Row="1" Margin="0,0,10,0" VerticalAlignment="Center" Text="Routine name" />
+                                        <TextBlock Grid.Row="1" Margin="0,0,10,0" VerticalAlignment="Center" TextWrapping="Wrap" Text="Routine name" />
                                          <TextBox Grid.Row="1" Grid.Column="1"
-                                                 Width="360"
-                                                 MaxWidth="360"
-                                                 HorizontalAlignment="Left"
+                                                 HorizontalAlignment="Stretch"
                                                  MaxLength="40"
                                                  Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=Explicit}"
                                                  ToolTip="Routine names are required, unique within this game, and limited to 40 characters."
                                                  PreviewKeyDown="RoutineNameTextBox_PreviewKeyDown"
                                                  PreviewLostKeyboardFocus="RoutineNameTextBox_PreviewLostKeyboardFocus" />
 
-                                        <TextBlock Grid.Row="2" Margin="0,9,10,0" VerticalAlignment="Center" Text="Routine status" />
+                                        <TextBlock Grid.Row="2" Margin="0,9,10,0" VerticalAlignment="Center" TextWrapping="Wrap" Text="Routine status" />
                                         <Grid Grid.Row="2" Grid.Column="1" Margin="0,9,0,0" HorizontalAlignment="Left">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="84" />
@@ -611,11 +607,13 @@
                                         <CheckBox Grid.Row="3" Grid.Column="1" Margin="0,9,0,0"
                                                   IsChecked="{Binding CountTowardOverallTaskStatus, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                   Click="RoutineCountTowardOverallCheckBox_Click"
-                                                  Content="Count this routine toward overall task status" />
+                                                  VerticalContentAlignment="Top">
+                                            <TextBlock Text="Count this routine toward overall task status" TextWrapping="Wrap" />
+                                        </CheckBox>
 
                                         <local:RoutineScheduleEditor Grid.Row="4"
                                                                      Grid.ColumnSpan="2"
-                                                                     LabelColumnWidth="190" />
+                                                                     LabelColumnWidth="2*" />
 
                                         <CheckBox Grid.Row="7" Grid.Column="1" Margin="0,9,0,0"
                                                   MaxWidth="520"
@@ -769,7 +767,7 @@
 
                                     <Separator Margin="0,18,0,10" />
 
-                                    <TextBlock FontSize="15" FontWeight="SemiBold" Text="Game-level Custom reminder" />
+                                    <TextBlock FontSize="15" FontWeight="SemiBold" Text="Game-Level Custom Reminder" />
                                     <local:CustomReminderEditor Margin="0,4,0,0"
                                                                 EnabledVerticalOffset="2"
                                                                 FormMargin="0,6,0,0"

@@ -68,6 +68,12 @@ The Game Routines controls should now be available in FusionX for tracked games.
 
 The controls automatically collapse when the selected game is not tracked or when Game Routines does not provide visible content.
 
+### Recommended layout
+
+If the **Checklists** tab or its contents appear clipped in Grid View, widen the game details panel to give the checklist and game information more room.
+
+See the [FusionX recommended settings](https://github.com/sakasakiking/FusionX/wiki/Recommended-Settings-For-v2.0.0) for additional configuration guidance.
+
 ## Restoring the original FusionX files
 
 To remove the manual integration:

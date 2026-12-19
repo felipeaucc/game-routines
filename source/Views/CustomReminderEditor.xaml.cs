@@ -63,6 +63,9 @@ namespace GameRoutines
         public IReadOnlyList<ReminderCadence> ReminderCadences { get; } =
             Enum.GetValues(typeof(ReminderCadence)).Cast<ReminderCadence>().ToList();
 
+        public static IReadOnlyList<int> Durations { get; } =
+            Enumerable.Range(1, ScheduleCalculator.MaximumReminderDays).ToArray();
+
         public CustomReminderEditor()
         {
             InitializeComponent();

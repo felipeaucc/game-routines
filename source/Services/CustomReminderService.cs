@@ -19,6 +19,8 @@ namespace GameRoutines
                 CustomReminderEnabled = source.CustomReminderEnabled,
                 ReminderCadence = source.ReminderCadence,
                 ReminderDay = source.ReminderDay,
+                ReminderCalendar = source.ReminderCalendar.Copy(),
+                YearlyReminderDays = source.YearlyReminderDays,
                 ReminderTime = source.ReminderTime,
                 CustomReminderTitle = source.CustomReminderTitle,
                 CustomReminderMessage = source.CustomReminderMessage,
@@ -37,10 +39,18 @@ namespace GameRoutines
             target.CustomReminderEnabled = source.CustomReminderEnabled;
             target.ReminderCadence = source.ReminderCadence;
             target.ReminderDay = source.ReminderDay;
+            target.ReminderCalendar = source.ReminderCalendar.Copy();
+            target.YearlyReminderDays = source.YearlyReminderDays;
             target.ReminderTime = source.ReminderTime;
             target.CustomReminderTitle = source.CustomReminderTitle;
             target.CustomReminderMessage = source.CustomReminderMessage;
-            target.LastReminderProcessedLocal = source.LastReminderProcessedLocal;
+
+            // A notification may have fired while the standalone editor was open.
+            if (!target.LastReminderProcessedLocal.HasValue)
+            {
+                target.LastReminderProcessedLocal = source.LastReminderProcessedLocal;
+            }
+
             target.BiWeeklyReminderAnchorLocal = source.BiWeeklyReminderAnchorLocal;
         }
 
@@ -80,6 +90,18 @@ namespace GameRoutines
                 !string.Equals(trackedGame.ReminderTime, normalizedReminderTime, StringComparison.Ordinal))
             {
                 errors.Add($"{gameName}: custom reminder time must use 24-hour HH:mm format.");
+            }
+
+            if ((trackedGame.ReminderCadence == ReminderCadence.Monthly && !trackedGame.ReminderCalendar.IsValidMonthly) ||
+                (trackedGame.ReminderCadence == ReminderCadence.Yearly && !trackedGame.ReminderCalendar.IsValidYearly))
+            {
+                errors.Add($"{gameName}: choose a valid reminder date.");
+            }
+
+            if (trackedGame.ReminderCadence == ReminderCadence.Yearly &&
+                !ScheduleCalculator.IsValidDuration(trackedGame.YearlyReminderDays))
+            {
+                errors.Add($"{gameName}: yearly reminders must run for 1 to 365 days.");
             }
 
             if (trackedGame.ReminderCadence == ReminderCadence.BiWeekly &&

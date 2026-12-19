@@ -105,6 +105,104 @@ namespace GameRoutines.Tests
             Assert.AreEqual(1, game.ParticipatingRoutineCount);
         }
 
+        [TestMethod]
+        public void StableSettings_UpgradePreservesOrderStatePreferencesAndProcessedTimes()
+        {
+            // Synthetic 1.0.0 settings with offsets removed for deterministic local wall times.
+            var settings = Serialization.FromJson<GameRoutinesSettings>(ReadFixture("StableSettingsV2.json"));
+            var game = settings.TrackedGames.Single();
+            RoutineService.Normalize(game);
+
+            Assert.AreEqual(GameRoutinesSettings.CurrentSchemaVersion, settings.SchemaVersion);
+            Assert.IsTrue(settings.UseTasksAvailableTag);
+            Assert.IsFalse(settings.ShowBlockedManualStateWarning);
+            Assert.IsFalse(settings.ShowIncompleteCoverIndicator);
+            Assert.AreEqual(TestSettingsFactory.GameId, game.GameId);
+            Assert.IsTrue(game.Enabled);
+            Assert.IsFalse(game.ShowIncompleteCoverIndicator);
+            Assert.IsTrue(game.CustomReminderEnabled);
+            Assert.AreEqual(ReminderCadence.BiWeekly, game.ReminderCadence);
+            Assert.AreEqual("Event", game.CustomReminderTitle);
+            Assert.AreEqual("Return to the game", game.CustomReminderMessage);
+            Assert.AreEqual("18:45", game.ReminderTime);
+            Assert.AreEqual(1, game.YearlyReminderDays);
+            AssertSameLocalWallTime(new DateTime(2026, 6, 1, 18, 45, 0), game.BiWeeklyReminderAnchorLocal);
+            Assert.AreEqual(game.BiWeeklyReminderAnchorLocal, game.LastReminderProcessedLocal);
+            Assert.AreEqual(2, game.Routines.Count);
+            var routine = game.Routines[0];
+            Assert.AreEqual("Monday", routine.Name);
+            Assert.AreEqual(ResetCadence.Weekly, routine.ResetCadence);
+            Assert.AreEqual(DayOfWeek.Monday, routine.ResetDay);
+            Assert.AreEqual("06:30", routine.ResetTime);
+            Assert.AreEqual(1, routine.ResetCalendar.MonthlyDay);
+            AssertSameLocalWallTime(new DateTime(2026, 6, 1, 6, 30, 0), routine.LastResetProcessedLocal);
+            Assert.IsTrue(routine.AutomaticallyCompleteFromChecklist);
+            Assert.IsTrue(routine.CountTowardOverallTaskStatus);
+            Assert.AreEqual(TaskState.INCOMPLETE, routine.CurrentState);
+            Assert.AreEqual(TaskState.INCOMPLETE, game.CurrentState);
+            Assert.AreEqual("Step 1", routine.Checklist[0].Text);
+            Assert.IsTrue(routine.Checklist[0].IsChecked);
+            Assert.AreEqual("Step 2", routine.Checklist[1].Text);
+            Assert.IsFalse(routine.Checklist[1].IsChecked);
+            Assert.AreEqual("Optional", game.Routines[1].Name);
+            Assert.AreEqual(TaskState.COMPLETE, game.Routines[1].CurrentState);
+            Assert.AreEqual(ResetCadence.Never, game.Routines[1].ResetCadence);
+            Assert.IsFalse(game.Routines[1].CountTowardOverallTaskStatus);
+
+            var startup = new DateTime(2026, 6, 2, 12, 0, 0);
+            Assert.IsFalse(ScheduleService.TryGetDueReset(startup, routine, out _));
+            Assert.IsFalse(ScheduleService.TryGetDueReminder(startup, game, out _));
+        }
+
+        [TestMethod]
+        public void CalendarSettings_RoundTripPreservesDatesAndIsolatesCancelSnapshot()
+        {
+            var settings = Serialization.FromJson<GameRoutinesSettings>(ReadFixture("StableSettingsV2.json"));
+            var game = settings.TrackedGames.Single();
+            game.ReminderCadence = ReminderCadence.Yearly;
+            game.ReminderCalendar.Month = 2;
+            game.ReminderCalendar.Day = 29;
+            game.YearlyReminderDays = 60;
+            game.Routines[0].ResetCadence = ResetCadence.Monthly;
+            game.Routines[0].ResetCalendar.MonthlyDay = 31;
+            var snapshot = Serialization.GetClone(settings).TrackedGames.Single();
+            game.ReminderCalendar.Day = 1;
+            game.Routines[0].ResetCalendar.MonthlyDay = 1;
+
+            Assert.AreEqual(ResetCadence.Monthly, snapshot.Routines[0].ResetCadence);
+            Assert.AreEqual(31, snapshot.Routines[0].ResetCalendar.MonthlyDay);
+            Assert.AreEqual(ReminderCadence.Yearly, snapshot.ReminderCadence);
+            Assert.AreEqual(2, snapshot.ReminderCalendar.Month);
+            Assert.AreEqual(29, snapshot.ReminderCalendar.Day);
+            Assert.AreEqual(60, snapshot.YearlyReminderDays);
+            Assert.AreEqual(game.LastReminderProcessedLocal, snapshot.LastReminderProcessedLocal);
+            var json = Serialization.ToJson(snapshot, false);
+            Assert.IsFalse(json.Contains("YearlyDays"));
+            Assert.IsFalse(json.Contains("SelectedMonth"));
+        }
+
+        [TestMethod]
+        public void SwitchingBackToWeekly_InactiveBiweeklyAnchorsDoNotOverwriteWeekday()
+        {
+            var game = Serialization.FromJson<GameRoutinesSettings>(ReadFixture("StableSettingsV2.json"))
+                .TrackedGames.Single();
+            var routine = game.Routines[0];
+            routine.ResetCadence = ResetCadence.BiWeekly;
+            routine.BiWeeklyResetAnchorLocal = game.BiWeeklyReminderAnchorLocal;
+            routine.ResetCadence = ResetCadence.Monthly;
+            game.ReminderCadence = ReminderCadence.Yearly;
+            routine.ResetCadence = ResetCadence.Weekly;
+            game.ReminderCadence = ReminderCadence.Weekly;
+            routine.ResetDay = game.ReminderDay = DayOfWeek.Friday;
+            routine.ResetTime = game.ReminderTime = "09:00";
+
+            var restored = Serialization.GetClone(game);
+            Assert.AreEqual(DayOfWeek.Friday, restored.ReminderDay);
+            Assert.AreEqual(DayOfWeek.Friday, restored.Routines[0].ResetDay);
+            Assert.AreEqual(DayOfWeek.Monday, restored.BiWeeklyReminderAnchorLocal.Value.DayOfWeek);
+            Assert.AreEqual(DayOfWeek.Monday, restored.Routines[0].BiWeeklyResetAnchorLocal.Value.DayOfWeek);
+        }
+
         private static string ReadFixture(string fileName)
         {
             var assemblyDirectory = Path.GetDirectoryName(typeof(SettingsSerializationTests).Assembly.Location);

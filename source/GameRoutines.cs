@@ -273,11 +273,11 @@ namespace GameRoutines
                 return false;
             }
 
-            var scheduleChanged = HasReminderScheduleChanged(trackedGame, editedReminder);
+            var scheduleChanged = ScheduleService.HasReminderScheduleChanged(trackedGame, editedReminder);
             CustomReminderService.Apply(editedReminder, trackedGame);
             if (scheduleChanged)
             {
-                PrepareReminderScheduleAfterChange(trackedGame, DateTime.Now);
+                ScheduleService.PrepareReminderScheduleAfterChange(trackedGame, DateTime.Now);
             }
             PersistAndReconcile(new[] { trackedGame });
             return true;
@@ -502,6 +502,13 @@ namespace GameRoutines
 
         internal bool CommitRoutineScheduleChange(Guid gameId, Guid routineId)
         {
+            // A modeless editor can observe changes made in the settings dialog.
+            // Let EndEdit or CancelEdit resolve that transaction.
+            if (isSettingsEditing)
+            {
+                return false;
+            }
+
             var trackedGame = FindTrackedGame(gameId);
             var routine = trackedGame?.Routines?.FirstOrDefault(a => a != null && a.Id == routineId);
             if (routine == null)
@@ -509,7 +516,7 @@ namespace GameRoutines
                 return false;
             }
 
-            PrepareResetScheduleAfterChange(routine, DateTime.Now);
+            ScheduleService.PrepareResetScheduleAfterChange(routine, DateTime.Now);
             PersistAndReconcile(new[] { trackedGame });
             return true;
         }
@@ -829,20 +836,20 @@ namespace GameRoutines
                 {
                     ReconcileChecklistDrivenState(trackedGame, routine, "settings saved");
                     if (!oldRoutines.TryGetValue(routine.Id, out var oldRoutine) ||
-                        HasResetScheduleChanged(oldRoutine, routine) ||
+                        ScheduleService.HasResetScheduleChanged(oldRoutine, routine) ||
                         (routine.ResetCadence == ResetCadence.BiWeekly &&
                          !routine.BiWeeklyResetAnchorLocal.HasValue))
                     {
-                        PrepareResetScheduleAfterChange(routine, now);
+                        ScheduleService.PrepareResetScheduleAfterChange(routine, now);
                     }
                 }
 
                 if (trackedGame.CustomReminderEnabled &&
-                    (oldGame == null || HasReminderScheduleChanged(oldGame, trackedGame) ||
+                    (oldGame == null || ScheduleService.HasReminderScheduleChanged(oldGame, trackedGame) ||
                      (trackedGame.ReminderCadence == ReminderCadence.BiWeekly &&
                       !trackedGame.BiWeeklyReminderAnchorLocal.HasValue)))
                 {
-                    PrepareReminderScheduleAfterChange(trackedGame, now);
+                    ScheduleService.PrepareReminderScheduleAfterChange(trackedGame, now);
                 }
 
                 trackedGame.NotifyOverallStateChanged();
@@ -908,126 +915,6 @@ namespace GameRoutines
         internal void LogException(Exception exception, string message)
         {
             logger.Error(exception, message);
-        }
-
-        private static bool TimesEqual(string first, string second)
-        {
-            return ScheduleCalculator.TryParseLocalTime(first, out var firstTime) &&
-                   ScheduleCalculator.TryParseLocalTime(second, out var secondTime) &&
-                   firstTime == secondTime;
-        }
-
-        private static bool HasResetScheduleChanged(RoutineSettings previous, RoutineSettings current)
-        {
-            return previous.ResetCadence != current.ResetCadence ||
-                   (current.ResetCadence == ResetCadence.Weekly &&
-                    previous.ResetDay != current.ResetDay) ||
-                   !TimesEqual(previous.ResetTime, current.ResetTime) ||
-                   (current.ResetCadence == ResetCadence.BiWeekly &&
-                    previous.BiWeeklyResetAnchorLocal != current.BiWeeklyResetAnchorLocal);
-        }
-
-        private static bool HasReminderScheduleChanged(
-            TrackedGameSettings previous,
-            TrackedGameSettings current)
-        {
-            return !previous.CustomReminderEnabled ||
-                   previous.ReminderCadence != current.ReminderCadence ||
-                   (current.ReminderCadence == ReminderCadence.Weekly &&
-                    previous.ReminderDay != current.ReminderDay) ||
-                   !TimesEqual(previous.ReminderTime, current.ReminderTime) ||
-                   (current.ReminderCadence == ReminderCadence.BiWeekly &&
-                    previous.BiWeeklyReminderAnchorLocal != current.BiWeeklyReminderAnchorLocal);
-        }
-
-        private static void PrepareResetScheduleAfterChange(RoutineSettings routine, DateTime now)
-        {
-            if (routine.ResetCadence == ResetCadence.BiWeekly &&
-                ScheduleCalculator.TryParseLocalTime(routine.ResetTime, out var biWeeklyTime))
-            {
-                routine.BiWeeklyResetAnchorLocal = routine.BiWeeklyResetAnchorLocal.HasValue
-                    ? DateTime.SpecifyKind(
-                        routine.BiWeeklyResetAnchorLocal.Value.Date.Add(biWeeklyTime),
-                        DateTimeKind.Local)
-                    : ScheduleCalculator.GetFirstFutureWeeklyOccurrence(
-                        now,
-                        routine.ResetDay,
-                        biWeeklyTime);
-                if (ScheduleCalculator.TryGetMostRecentOccurrence(
-                    now,
-                    routine.ResetCadence,
-                    routine.ResetDay,
-                    biWeeklyTime,
-                    routine.BiWeeklyResetAnchorLocal,
-                    out var biWeeklyOccurrence))
-                {
-                    routine.LastResetProcessedLocal = biWeeklyOccurrence;
-                }
-                else
-                {
-                    routine.LastResetProcessedLocal = null;
-                }
-                return;
-            }
-
-            if (routine.ResetCadence != ResetCadence.Never &&
-                ScheduleCalculator.TryParseLocalTime(routine.ResetTime, out var resetTime) &&
-                ScheduleCalculator.TryGetMostRecentOccurrence(
-                    now,
-                    routine.ResetCadence,
-                    routine.ResetDay,
-                    resetTime,
-                    null,
-                    out var resetOccurrence))
-            {
-                routine.LastResetProcessedLocal = resetOccurrence;
-            }
-        }
-
-        private static void PrepareReminderScheduleAfterChange(
-            TrackedGameSettings trackedGame,
-            DateTime now)
-        {
-            if (trackedGame.ReminderCadence == ReminderCadence.BiWeekly &&
-                ScheduleCalculator.TryParseLocalTime(trackedGame.ReminderTime, out var biWeeklyTime))
-            {
-                trackedGame.BiWeeklyReminderAnchorLocal = trackedGame.BiWeeklyReminderAnchorLocal.HasValue
-                    ? DateTime.SpecifyKind(
-                        trackedGame.BiWeeklyReminderAnchorLocal.Value.Date.Add(biWeeklyTime),
-                        DateTimeKind.Local)
-                    : ScheduleCalculator.GetFirstFutureWeeklyOccurrence(
-                        now,
-                        trackedGame.ReminderDay,
-                        biWeeklyTime);
-                if (ScheduleCalculator.TryGetMostRecentOccurrence(
-                    now,
-                    trackedGame.ReminderCadence,
-                    trackedGame.ReminderDay,
-                    biWeeklyTime,
-                    trackedGame.BiWeeklyReminderAnchorLocal,
-                    out var biWeeklyOccurrence))
-                {
-                    trackedGame.LastReminderProcessedLocal = biWeeklyOccurrence;
-                }
-                else
-                {
-                    trackedGame.LastReminderProcessedLocal = null;
-                }
-                return;
-            }
-
-            if (trackedGame.CustomReminderEnabled &&
-                ScheduleCalculator.TryParseLocalTime(trackedGame.ReminderTime, out var reminderTime) &&
-                ScheduleCalculator.TryGetMostRecentOccurrence(
-                    now,
-                    trackedGame.ReminderCadence,
-                    trackedGame.ReminderDay,
-                    reminderTime,
-                    null,
-                    out var reminderOccurrence))
-            {
-                trackedGame.LastReminderProcessedLocal = reminderOccurrence;
-            }
         }
 
         private void SchedulerTimer_Tick(object sender, EventArgs args)
@@ -1330,7 +1217,7 @@ namespace GameRoutines
                 if (routine.ResetCadence == ResetCadence.BiWeekly &&
                     !routine.BiWeeklyResetAnchorLocal.HasValue)
                 {
-                    PrepareResetScheduleAfterChange(routine, now);
+                    ScheduleService.PrepareResetScheduleAfterChange(routine, now);
                     settingsChanged = true;
                 }
             }
@@ -1339,42 +1226,23 @@ namespace GameRoutines
                 trackedGame.ReminderCadence == ReminderCadence.BiWeekly &&
                 !trackedGame.BiWeeklyReminderAnchorLocal.HasValue)
             {
-                PrepareReminderScheduleAfterChange(trackedGame, now);
+                ScheduleService.PrepareReminderScheduleAfterChange(trackedGame, now);
                 settingsChanged = true;
             }
 
             foreach (var routine in trackedGame.Routines.OrderBy(a => a.Order).ToList())
             {
-                if (ScheduleCalculator.TryParseLocalTime(routine.ResetTime, out var resetTime) &&
-                    ScheduleCalculator.TryGetMostRecentOccurrence(
-                        now,
-                        routine.ResetCadence,
-                        routine.ResetDay,
-                        resetTime,
-                        routine.BiWeeklyResetAnchorLocal,
-                        out var resetOccurrence) &&
-                    ScheduleCalculator.IsOccurrenceDue(routine.LastResetProcessedLocal, resetOccurrence))
+                if (ScheduleService.TryGetDueReset(now, routine, out var resetOccurrence))
                 {
                     ProcessReset(trackedGame, routine, game, resetOccurrence);
                     settingsChanged = false;
                 }
             }
 
-            if (trackedGame.CustomReminderEnabled &&
-                ScheduleCalculator.TryParseLocalTime(trackedGame.ReminderTime, out var reminderTime))
+            if (ScheduleService.TryGetDueReminder(now, trackedGame, out var reminderOccurrence))
             {
-                if (ScheduleCalculator.TryGetMostRecentOccurrence(
-                        now,
-                        trackedGame.ReminderCadence,
-                        trackedGame.ReminderDay,
-                        reminderTime,
-                        trackedGame.BiWeeklyReminderAnchorLocal,
-                        out var reminderOccurrence) &&
-                    ScheduleCalculator.IsOccurrenceDue(trackedGame.LastReminderProcessedLocal, reminderOccurrence))
-                {
-                    ProcessCustomReminder(trackedGame, game, reminderOccurrence);
-                    settingsChanged = false;
-                }
+                ProcessCustomReminder(trackedGame, game, reminderOccurrence);
+                settingsChanged = false;
             }
 
             if (settingsChanged)

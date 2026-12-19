@@ -46,23 +46,31 @@
     <Reference Include="Playnite.SDK, Version=6.16.0.0, Culture=neutral, processorArchitecture=MSIL">
       <HintPath>..\..\packages\PlayniteSDK.6.16.0\lib\net462\Playnite.SDK.dll</HintPath>
     </Reference>
+    <Reference Include="PresentationCore" />
+    <Reference Include="PresentationFramework" />
+    <Reference Include="WindowsBase" />
     <Reference Include="System" />
     <Reference Include="System.Core" />
     <Reference Include="System.Web.Extensions" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="Services\CalendarScheduleTests.cs" />
     <Compile Include="Services\ChecklistServiceTests.cs" />
     <Compile Include="Services\CustomReminderServiceTests.cs" />
     <Compile Include="Services\RoutineServiceTests.cs" />
     <Compile Include="Services\RoutineStatePolicyTests.cs" />
     <Compile Include="Services\ScheduleCalculatorTests.cs" />
+    <Compile Include="Settings\SettingsLayoutTests.cs" />
     <Compile Include="Settings\SettingsMigrationServiceTests.cs" />
     <Compile Include="Settings\SettingsSerializationTests.cs" />
     <Compile Include="TestData\TestSettingsFactory.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />
+    <Content Include="TestData\StableSettingsV2.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
     <Content Include="TestData\LegacySettingsV0.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>

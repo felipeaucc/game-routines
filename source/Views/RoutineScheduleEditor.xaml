@@ -4,14 +4,17 @@
              xmlns:local="clr-namespace:GameRoutines"
              Foreground="{DynamicResource TextBrush}">
     <UserControl.Resources>
-        <local:CadenceDisplayConverter x:Key="CadenceDisplayConverter" />
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="CalendarScheduleTemplates.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <local:CadenceDisplayConverter x:Key="CadenceDisplayConverter" />
+        </ResourceDictionary>
     </UserControl.Resources>
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="{Binding LabelColumnWidth, RelativeSource={RelativeSource AncestorType={x:Type local:RoutineScheduleEditor}}}" />
-            <ColumnDefinition Width="160" />
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="160" />
+            <ColumnDefinition Width="{Binding LabelColumnWidth, RelativeSource={RelativeSource AncestorType={x:Type local:RoutineScheduleEditor}}}" MaxWidth="190" />
+            <ColumnDefinition Width="3*" />
         </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -21,7 +24,7 @@
 
         <TextBlock Margin="0,9,10,0"
                    VerticalAlignment="Center"
-                   Text="Reset schedule" />
+                   TextWrapping="Wrap" Text="Reset schedule" />
         <ComboBox Grid.Column="1"
                   Width="150"
                   Height="30"
@@ -40,8 +43,8 @@
             </ComboBox.ItemTemplate>
         </ComboBox>
 
-        <TextBlock Grid.Column="2"
-                   Margin="16,9,14,0"
+        <TextBlock Grid.Row="1"
+                   Margin="0,9,10,0"
                    VerticalAlignment="Center"
                    Text="Start date">
             <TextBlock.Style>
@@ -55,7 +58,7 @@
                 </Style>
             </TextBlock.Style>
         </TextBlock>
-        <DatePicker Grid.Column="3"
+        <DatePicker Grid.Row="1" Grid.Column="1"
                     Width="150"
                     Height="30"
                     Margin="0,9,0,0"
@@ -119,6 +122,41 @@
             </ComboBox.Style>
         </ComboBox>
 
+        <TextBlock Grid.Row="1" Margin="0,9,10,0" VerticalAlignment="Top" TextWrapping="Wrap" Padding="0,5,0,0">
+            <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding ResetCadence}" Value="{x:Static local:ResetCadence.Monthly}">
+                            <Setter Property="Visibility" Value="Visible" />
+                            <Setter Property="Text" Value="Day of month" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding ResetCadence}" Value="{x:Static local:ResetCadence.Yearly}">
+                            <Setter Property="Visibility" Value="Visible" />
+                            <Setter Property="Text" Value="Reset date" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </TextBlock.Style>
+        </TextBlock>
+        <ContentControl Grid.Row="1" Grid.Column="1" Margin="0,9,0,0"
+                        Content="{Binding ResetCalendar}" Focusable="False" Binding.SourceUpdated="Calendar_SourceUpdated">
+            <ContentControl.Style>
+                <Style TargetType="ContentControl">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding ResetCadence}" Value="{x:Static local:ResetCadence.Monthly}">
+                            <Setter Property="Visibility" Value="Visible" />
+                            <Setter Property="ContentTemplate" Value="{StaticResource MonthlyDate}" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding ResetCadence}" Value="{x:Static local:ResetCadence.Yearly}">
+                            <Setter Property="Visibility" Value="Visible" />
+                            <Setter Property="ContentTemplate" Value="{StaticResource YearlyDate}" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </ContentControl.Style>
+        </ContentControl>
         <TextBlock Grid.Row="2"
                    Margin="0,9,10,0"
                    VerticalAlignment="Center"
@@ -133,20 +171,16 @@
                 </Style>
             </TextBlock.Style>
         </TextBlock>
-        <StackPanel Grid.Row="2"
-                    Grid.Column="1"
-                    Grid.ColumnSpan="3"
-                    Margin="0,9,0,0"
-                    Orientation="Horizontal">
-            <StackPanel.Style>
-                <Style TargetType="StackPanel">
+        <DockPanel Grid.Row="2" Grid.Column="1" Margin="0,9,0,0">
+            <DockPanel.Style>
+                <Style TargetType="DockPanel">
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding ResetCadence}" Value="{x:Static local:ResetCadence.Never}">
                             <Setter Property="Visibility" Value="Collapsed" />
                         </DataTrigger>
                     </Style.Triggers>
                 </Style>
-            </StackPanel.Style>
+            </DockPanel.Style>
             <TextBox Width="72"
                      Height="30"
                      MaxLength="5"
@@ -162,7 +196,8 @@
                      DataObject.Pasting="TimeTextBox_Pasting" />
             <TextBlock Margin="8,2,0,0"
                        Opacity="0.7"
+                       TextWrapping="Wrap"
                        Text="24-hour HH:mm, local time" />
-        </StackPanel>
+        </DockPanel>
     </Grid>
 </UserControl>

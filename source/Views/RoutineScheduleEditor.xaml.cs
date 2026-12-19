@@ -60,6 +60,11 @@ namespace GameRoutines
             }
         }
 
+        private void Calendar_SourceUpdated(object sender, System.Windows.Data.DataTransferEventArgs args)
+        {
+            RaiseScheduleChanged();
+        }
+
         private void RaiseScheduleChanged()
         {
             if (IsLoaded)

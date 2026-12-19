@@ -22,14 +22,18 @@ namespace GameRoutines
         Never,
         Daily,
         Weekly,
-        BiWeekly
+        BiWeekly,
+        Monthly,
+        Yearly
     }
 
     public enum ReminderCadence
     {
         Daily,
         Weekly,
-        BiWeekly
+        BiWeekly,
+        Monthly,
+        Yearly
     }
 
     public class ChecklistItemSettings : ObservableObject
@@ -83,6 +87,7 @@ namespace GameRoutines
         private int order;
         private TaskState currentState = TaskState.COMPLETE;
         private ResetCadence resetCadence = ResetCadence.Never;
+        private CalendarSchedule resetCalendar = new CalendarSchedule();
         private DayOfWeek resetDay = DayOfWeek.Monday;
         private string resetTime = "00:00";
         private DateTime? lastResetProcessedLocal;
@@ -158,6 +163,12 @@ namespace GameRoutines
             }
         }
 
+        public CalendarSchedule ResetCalendar
+        {
+            get => resetCalendar;
+            set => SetValue(ref resetCalendar, value ?? new CalendarSchedule());
+        }
+
         public DayOfWeek ResetDay
         {
             get => resetDay;
@@ -209,7 +220,8 @@ namespace GameRoutines
                 biWeeklyResetAnchorLocal = normalized;
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(BiWeeklyResetStartingDate));
-                if (normalized.HasValue && resetDay != normalized.Value.DayOfWeek)
+                if (ResetCadence == ResetCadence.BiWeekly &&
+                    normalized.HasValue && resetDay != normalized.Value.DayOfWeek)
                 {
                     resetDay = normalized.Value.DayOfWeek;
                     OnPropertyChanged(nameof(ResetDay));
@@ -288,8 +300,10 @@ namespace GameRoutines
         private bool enabled = true;
         private ObservableCollection<RoutineSettings> routines =
             new ObservableCollection<RoutineSettings>();
+        private int yearlyReminderDays = 1;
         private bool customReminderEnabled;
         private ReminderCadence reminderCadence = ReminderCadence.Weekly;
+        private CalendarSchedule reminderCalendar = new CalendarSchedule();
         private DayOfWeek reminderDay = DayOfWeek.Monday;
         private string reminderTime = "00:00";
         private string customReminderTitle = "Game Tasks Reminder";
@@ -380,6 +394,18 @@ namespace GameRoutines
             }
         }
 
+        public CalendarSchedule ReminderCalendar
+        {
+            get => reminderCalendar;
+            set => SetValue(ref reminderCalendar, value ?? new CalendarSchedule());
+        }
+
+        public int YearlyReminderDays
+        {
+            get => yearlyReminderDays;
+            set => SetValue(ref yearlyReminderDays, value);
+        }
+
         public DayOfWeek ReminderDay
         {
             get => reminderDay;
@@ -455,7 +481,8 @@ namespace GameRoutines
                 biWeeklyReminderAnchorLocal = normalized;
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(BiWeeklyReminderStartingDate));
-                if (normalized.HasValue && reminderDay != normalized.Value.DayOfWeek)
+                if (ReminderCadence == ReminderCadence.BiWeekly &&
+                    normalized.HasValue && reminderDay != normalized.Value.DayOfWeek)
                 {
                     reminderDay = normalized.Value.DayOfWeek;
                     OnPropertyChanged(nameof(ReminderDay));
@@ -927,6 +954,12 @@ namespace GameRoutines
                     if (!Enum.IsDefined(typeof(ResetCadence), routine.ResetCadence))
                     {
                         errors.Add($"{gameName} / {routineLabel}: reset schedule is invalid.");
+                    }
+
+                    if ((routine.ResetCadence == ResetCadence.Monthly && !routine.ResetCalendar.IsValidMonthly) ||
+                        (routine.ResetCadence == ResetCadence.Yearly && !routine.ResetCalendar.IsValidYearly))
+                    {
+                        errors.Add($"{gameName} / {routineLabel}: choose a valid reset date.");
                     }
 
                     if (routine.ResetCadence != ResetCadence.Never &&

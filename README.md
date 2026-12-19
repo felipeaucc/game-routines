@@ -11,10 +11,10 @@ All screenshots were taken using the [FusionX](https://github.com/sakasakiking/F
 - Track games from Playnite's game context menu or the extension settings.
 - Create and order multiple named routines for each game.
 - Maintain an ordered checklist and **COMPLETE** / **INCOMPLETE** state for each routine.
-- Automatically reset routine checklists on a set schedule: **Never**, **Daily**, **Weekly**, or **Biweekly**.
+- Automatically reset routine checklists on a set schedule: **Never**, **Daily**, **Weekly**, **Biweekly**, **Monthly**, or **Yearly**.
 - Automatically derive a routine's state from its checklist.
 - Choose which routines count toward the game's overall task status.
-- Configure an independent game-level **Custom Reminder**.
+- Configure an independent game-level **Custom Reminder**, including daily reminders during an annual event.
 - Receive persistent notifications through Playnite's internal notification system.
 - Open checklists in separate pop-out windows while continuing to use Playnite.
 - Use context-menu actions to open, complete, reset, and configure tracked tasks.
@@ -23,7 +23,7 @@ All screenshots were taken using the [FusionX](https://github.com/sakasakiking/F
 
 ## How it works
 
-Each tracked game can have multiple routines, each with its own name, order, checklist, status, and reset settings. Their checklists can reset daily, weekly, biweekly, or never, allowing different activity cycles to coexist within the same game.
+Each tracked game can have multiple routines, each with its own name, order, checklist, status, and reset settings. For example, a daily checklist and a yearly event checklist can coexist in the same game.
 
 A routine can either count toward the game's overall task status or be excluded from it:
 
@@ -43,8 +43,10 @@ If automatic `Tasks Available!` tag management is enabled, the tag is added when
 - **Daily** resets at the chosen local time each day.
 - **Weekly** resets on the chosen day and local time each week.
 - **Biweekly** resets once every two weeks. The **Start date** defines the 14-day cycle, and the checklist resets every 14 days from that date at the chosen local time.
+- **Monthly** resets on the selected day of each month. If that day is missing, the reset falls on the last day of the month. A schedule for the 31st returns to the 31st in March.
+- **Yearly** resets on the selected month and day. February 29 falls on February 28 in non-leap years.
 
-If Playnite was not running at a scheduled reset time, Game Routines processes the latest missed reset after startup.
+All schedules use local time. New or changed schedules start with the next occurrence after you save. If Playnite was closed, Game Routines processes only the latest missed reset for each routine at startup.
 
 ## Checklists and task status
 
@@ -64,9 +66,13 @@ Checklist management is available through **Open Checklist** and **Manage Checkl
 
 ## Custom Reminders
 
-**Custom Reminder** is configured once per game and is independent of the checklist reset schedules configured for that game's routines. It can run **Daily**, **Weekly**, or **Biweekly**, with its own title, message, and schedule. Biweekly reminders also have a **Start date**.
+Each game has one **Custom Reminder** with its own title, message, and local time. It only creates a notification. It does not reset checklists or change routine status.
 
-Biweekly reminders follow a 14-day cycle from the selected start date at the chosen local time. A reminder only creates a notification. It does not reset checklists or change routine status.
+Choose **Daily**, **Weekly**, **Biweekly**, **Monthly**, or **Yearly**. The same calendar rules apply as for checklist resets, including the 14-day cycle from the **Biweekly** start date and the last-day adjustment for shorter months.
+
+For a **Yearly** reminder, leave **Remind daily for** at **1** for one notification per year. Choose up to **365** days for an annual event. The start date counts as day one, even when the event continues into the next year. For example, choose June 1 and 60 days to receive a reminder every day from June 1 through July 30.
+
+When you reopen Playnite, only the latest missed reminder is due. For a multi-day event, you receive it only while the event is still active. Enabling a reminder starts with the next scheduled time.
 
 ## Notifications
 

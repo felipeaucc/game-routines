@@ -15,7 +15,9 @@
                    Text="{Binding GameName, Mode=OneWay}"
                    TextTrimming="CharacterEllipsis" />
         <TextBlock Grid.Row="1" Margin="0,3,0,12" FontSize="15" Opacity="0.8" Text="Set up reminder" />
-        <local:CustomReminderEditor Grid.Row="2" DataContext="{Binding EditableReminder}" />
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <local:CustomReminderEditor DataContext="{Binding EditableReminder}" />
+        </ScrollViewer>
         <StackPanel Grid.Row="3" Margin="0,18,0,0" HorizontalAlignment="Right" Orientation="Horizontal">
             <Button MinWidth="84" Padding="12,5" IsDefault="True" Content="Save" Click="SaveButton_Click" />
             <Button Margin="8,0,0,0" MinWidth="84" Padding="12,5" IsCancel="True" Content="Cancel" Click="CancelButton_Click" />

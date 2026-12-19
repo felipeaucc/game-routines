@@ -25,6 +25,7 @@ namespace GameRoutines
         private string gameName;
         private string newItemText = string.Empty;
         private ResetCadence baselineResetCadence;
+        private CalendarSchedule baselineCalendar;
         private DayOfWeek baselineResetDay;
         private string baselineResetTime;
         private DateTime? baselineBiWeeklyResetAnchorLocal;
@@ -166,6 +167,9 @@ namespace GameRoutines
             return SelectedRoutine != null &&
                 (baselineResetCadence != SelectedRoutine.ResetCadence ||
                  baselineResetDay != SelectedRoutine.ResetDay ||
+                 baselineCalendar.MonthlyDay != SelectedRoutine.ResetCalendar.MonthlyDay ||
+                 baselineCalendar.Month != SelectedRoutine.ResetCalendar.Month ||
+                 baselineCalendar.Day != SelectedRoutine.ResetCalendar.Day ||
                  !string.Equals(baselineResetTime, SelectedRoutine.ResetTime, StringComparison.Ordinal) ||
                  baselineBiWeeklyResetAnchorLocal != SelectedRoutine.BiWeeklyResetAnchorLocal);
         }
@@ -173,6 +177,7 @@ namespace GameRoutines
         private void CaptureScheduleBaseline()
         {
             baselineResetCadence = SelectedRoutine?.ResetCadence ?? ResetCadence.Never;
+            baselineCalendar = SelectedRoutine?.ResetCalendar.Copy();
             baselineResetDay = SelectedRoutine?.ResetDay ?? DayOfWeek.Monday;
             baselineResetTime = SelectedRoutine?.ResetTime;
             baselineBiWeeklyResetAnchorLocal = SelectedRoutine?.BiWeeklyResetAnchorLocal;
@@ -208,6 +213,8 @@ namespace GameRoutines
             if (args.Affects(gameId))
             {
                 RebindTrackedGame(SelectedRoutine?.Id);
+                // Settings can update the selected routine in place.
+                CaptureScheduleBaseline();
             }
         }
 
