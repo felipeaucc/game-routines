@@ -1,6 +1,8 @@
-# Game Routines
+# <img src="assets/icons/game-routines.svg" width="38" height="38" align="absmiddle" alt=""> Game Routines
 
 Game Routines is a Playnite extension for managing recurring and long-term game activities with routines, checklists, reset schedules, and reminders.
+
+[<img src="assets/icons/install.svg" width="16" height="16" align="absmiddle" alt=""> Install](#installation) · [<img src="assets/icons/guide.svg" width="16" height="16" align="absmiddle" alt=""> Getting&nbsp;started](#getting-started) · [<img src="assets/icons/history.svg" width="16" height="16" align="absmiddle" alt=""> Changelog](CHANGELOG.md)
 
 Game Routines works with Playnite's Default theme. No third-party theme is required, although some themes can show optional Game Routines controls directly in the game view.
 
