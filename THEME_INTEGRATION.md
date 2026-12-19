@@ -2,7 +2,7 @@
 
 ## Core functionality
 
-Game Routines' core routine, checklist, scheduling, reminder, notification, context-menu, and pop-out window functionality is theme independent. Version 1.0.0 is officially validated for the core experience with Playnite's stock Default Desktop theme.
+Game Routines' core routine, checklist, scheduling, reminder, notification, context-menu, and pop-out window functionality is theme independent. The core experience is tested with Playnite's stock Default Desktop theme.
 
 ## Optional theme-hosted elements
 
