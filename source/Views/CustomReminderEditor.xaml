@@ -32,9 +32,7 @@
             </Grid.Style>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="190" />
-                <ColumnDefinition Width="160" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="160" />
+                <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -57,8 +55,8 @@
                     </DataTemplate>
                 </ComboBox.ItemTemplate>
             </ComboBox>
-            <TextBlock Grid.Column="2"
-                       Margin="16,5,14,5"
+            <TextBlock Grid.Row="1"
+                       Margin="{Binding LabelRowMargin, RelativeSource={RelativeSource AncestorType={x:Type local:CustomReminderEditor}}}"
                        VerticalAlignment="Center"
                        Text="Start date">
                 <TextBlock.Style>
@@ -72,9 +70,9 @@
                     </Style>
                 </TextBlock.Style>
             </TextBlock>
-            <DatePicker Grid.Column="3"
+            <DatePicker Grid.Row="1" Grid.Column="1"
                         Width="150"
-                        Margin="0,5,0,5"
+                        Margin="{Binding FieldRowMargin, RelativeSource={RelativeSource AncestorType={x:Type local:CustomReminderEditor}}}"
                         HorizontalAlignment="Left"
                         SelectedDate="{Binding BiWeeklyReminderStartingDate, Mode=TwoWay}">
                 <DatePicker.Resources>
@@ -141,7 +139,7 @@
                     </Style>
                 </TextBlock.Style>
             </TextBlock>
-            <ContentControl Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Margin="{Binding FieldRowMargin, RelativeSource={RelativeSource AncestorType={x:Type local:CustomReminderEditor}}}"
+            <ContentControl Grid.Row="1" Grid.Column="1" Margin="{Binding FieldRowMargin, RelativeSource={RelativeSource AncestorType={x:Type local:CustomReminderEditor}}}"
                             Content="{Binding ReminderCalendar}" Focusable="False">
                 <ContentControl.Style>
                     <Style TargetType="ContentControl">
@@ -159,7 +157,7 @@
                     </Style>
                 </ContentControl.Style>
             </ContentControl>
-            <Grid Grid.Row="2" Grid.ColumnSpan="4">
+            <Grid Grid.Row="2" Grid.ColumnSpan="2">
                 <Grid.Style>
                     <Style TargetType="Grid">
                         <Setter Property="Visibility" Value="Collapsed" />
@@ -196,7 +194,7 @@
                 </StackPanel>
             </Grid>
             <TextBlock Grid.Row="3" Margin="{Binding LabelRowMargin, RelativeSource={RelativeSource AncestorType={x:Type local:CustomReminderEditor}}}" VerticalAlignment="Center" Text="Reminder time" />
-            <StackPanel Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="3" Margin="{Binding FieldRowMargin, RelativeSource={RelativeSource AncestorType={x:Type local:CustomReminderEditor}}}" Orientation="Horizontal">
+            <StackPanel Grid.Row="3" Grid.Column="1" Margin="{Binding FieldRowMargin, RelativeSource={RelativeSource AncestorType={x:Type local:CustomReminderEditor}}}" Orientation="Horizontal">
                 <TextBox Width="72"
                          MaxLength="5"
                          Padding="5,3"
@@ -212,21 +210,17 @@
             <TextBlock Grid.Row="4" Margin="{Binding LabelRowMargin, RelativeSource={RelativeSource AncestorType={x:Type local:CustomReminderEditor}}}" VerticalAlignment="Center" Text="Custom reminder title" />
             <TextBox Grid.Row="4"
                      Grid.Column="1"
-                     Grid.ColumnSpan="3"
-                     Width="360"
                      Margin="{Binding FieldRowMargin, RelativeSource={RelativeSource AncestorType={x:Type local:CustomReminderEditor}}}"
                      MaxLength="40"
-                     HorizontalAlignment="Left"
+                     HorizontalAlignment="Stretch"
                      Text="{Binding CustomReminderTitle, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-            <TextBlock Grid.Row="5" Margin="{Binding LabelRowMargin, RelativeSource={RelativeSource AncestorType={x:Type local:CustomReminderEditor}}}" VerticalAlignment="Top" Text="Custom reminder message" />
+            <TextBlock Grid.Row="5" Margin="{Binding LabelRowMargin, RelativeSource={RelativeSource AncestorType={x:Type local:CustomReminderEditor}}}" VerticalAlignment="Top" TextWrapping="Wrap" Text="Custom reminder message" />
             <TextBox Grid.Row="5"
                      Grid.Column="1"
-                     Grid.ColumnSpan="3"
-                     Width="360"
                      Height="70"
                      Margin="{Binding FieldRowMargin, RelativeSource={RelativeSource AncestorType={x:Type local:CustomReminderEditor}}}"
                      MaxLength="160"
-                     HorizontalAlignment="Left"
+                     HorizontalAlignment="Stretch"
                      AcceptsReturn="True"
                      TextWrapping="Wrap"
                      VerticalScrollBarVisibility="Auto"

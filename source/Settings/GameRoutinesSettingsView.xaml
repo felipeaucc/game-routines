@@ -287,7 +287,7 @@
                     <ScrollViewer x:Name="DetailsScroll" Padding="0,0,18,0"
                                   HorizontalScrollBarVisibility="Auto"
                                   VerticalScrollBarVisibility="Auto">
-                        <StackPanel MinWidth="550" MaxWidth="860" HorizontalAlignment="Center"
+                        <StackPanel MinWidth="430" MaxWidth="860" HorizontalAlignment="Center"
                                     Width="{Binding ViewportWidth, ElementName=DetailsScroll}">
                             <Grid DataContext="{Binding SelectedTrackedGame}" MinHeight="160">
                                 <TextBlock HorizontalAlignment="Center"
@@ -577,9 +577,7 @@
                                         <TextBlock Grid.Row="0" Grid.ColumnSpan="2" Margin="0,0,0,7" FontSize="15" FontWeight="SemiBold" Text="Selected routine" />
                                         <TextBlock Grid.Row="1" Margin="0,0,10,0" VerticalAlignment="Center" Text="Routine name" />
                                          <TextBox Grid.Row="1" Grid.Column="1"
-                                                 Width="360"
-                                                 MaxWidth="360"
-                                                 HorizontalAlignment="Left"
+                                                 HorizontalAlignment="Stretch"
                                                  MaxLength="40"
                                                  Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=Explicit}"
                                                  ToolTip="Routine names are required, unique within this game, and limited to 40 characters."
@@ -608,7 +606,9 @@
                                         <CheckBox Grid.Row="3" Grid.Column="1" Margin="0,9,0,0"
                                                   IsChecked="{Binding CountTowardOverallTaskStatus, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                   Click="RoutineCountTowardOverallCheckBox_Click"
-                                                  Content="Count this routine toward overall task status" />
+                                                  VerticalContentAlignment="Top">
+                                            <TextBlock Text="Count this routine toward overall task status" TextWrapping="Wrap" />
+                                        </CheckBox>
 
                                         <local:RoutineScheduleEditor Grid.Row="4"
                                                                      Grid.ColumnSpan="2"
@@ -766,7 +766,7 @@
 
                                     <Separator Margin="0,18,0,10" />
 
-                                    <TextBlock FontSize="15" FontWeight="SemiBold" Text="Game-level Custom reminder" />
+                                    <TextBlock FontSize="15" FontWeight="SemiBold" Text="Game-Level Custom Reminder" />
                                     <local:CustomReminderEditor Margin="0,4,0,0"
                                                                 EnabledVerticalOffset="2"
                                                                 FormMargin="0,6,0,0"

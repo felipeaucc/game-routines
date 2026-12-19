@@ -30,7 +30,7 @@ namespace GameRoutines
 
         private void SettingsGrid_SizeChanged(object sender, SizeChangedEventArgs e)
         {
-            // Keep the 190-unit labels and 360-unit fields together, with room for the scrollbar.
+            // Reserve room for the sidebar only when the form can show full-size fields.
             const double sidebarWidth = 272;
             var compact = e.NewSize.Width < sidebarWidth + 620;
             SearchArea.Margin = new Thickness(compact ? 0 : sidebarWidth, 0, 0, 0);
