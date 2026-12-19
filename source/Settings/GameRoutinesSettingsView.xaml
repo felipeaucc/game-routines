@@ -287,7 +287,8 @@
                     <ScrollViewer x:Name="DetailsScroll" Padding="0,0,18,0"
                                   HorizontalScrollBarVisibility="Auto"
                                   VerticalScrollBarVisibility="Auto">
-                        <StackPanel MinWidth="430" MaxWidth="860" HorizontalAlignment="Center"
+                        <!-- At the minimum width, the field column still fits a 150-unit picker. -->
+                        <StackPanel MinWidth="250" MaxWidth="860" HorizontalAlignment="Center"
                                     Width="{Binding ViewportWidth, ElementName=DetailsScroll}">
                             <Grid DataContext="{Binding SelectedTrackedGame}" MinHeight="160">
                                 <TextBlock HorizontalAlignment="Center"
@@ -329,8 +330,8 @@
                                                Text="Game-level" />
                                     <Grid>
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="190" />
-                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="2*" MaxWidth="190" />
+                                            <ColumnDefinition Width="3*" />
                                         </Grid.ColumnDefinitions>
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto" />
@@ -339,13 +340,13 @@
                                         </Grid.RowDefinitions>
                                         <TextBlock Grid.Row="0" Margin="0,0,10,0" VerticalAlignment="Center" Text="Tracking" />
                                         <CheckBox Grid.Row="0" Grid.Column="1" IsChecked="{Binding Enabled}" Content="Enabled" />
-                                        <TextBlock Grid.Row="1" Margin="0,8,10,0" VerticalAlignment="Center" Text="Overall task status" />
-                                        <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,8,0,0" Orientation="Horizontal">
+                                        <TextBlock Grid.Row="1" Margin="0,8,10,0" VerticalAlignment="Center" TextWrapping="Wrap" Text="Overall task status" />
+                                        <WrapPanel Grid.Row="1" Grid.Column="1" Margin="0,8,0,0">
                                             <TextBlock FontWeight="SemiBold" Text="{Binding DisplayState, Mode=OneWay}" />
                                             <TextBlock Margin="8,0,0,0" Opacity="0.7">
                                                 <Run Text="("/><Run Text="{Binding ParticipatingRoutineCount, Mode=OneWay}"/><Run Text=" counted)"/>
                                             </TextBlock>
-                                        </StackPanel>
+                                        </WrapPanel>
                                         <CheckBox Grid.Row="2" Grid.Column="1" Margin="0,8,0,0"
                                                   VerticalContentAlignment="Top"
                                                   IsChecked="{Binding ShowIncompleteCoverIndicator, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
@@ -559,8 +560,8 @@
                                             </Style>
                                         </Grid.Style>
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="190" />
-                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="2*" MaxWidth="190" />
+                                            <ColumnDefinition Width="3*" />
                                         </Grid.ColumnDefinitions>
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto" />
@@ -575,7 +576,7 @@
                                         </Grid.RowDefinitions>
 
                                         <TextBlock Grid.Row="0" Grid.ColumnSpan="2" Margin="0,0,0,7" FontSize="15" FontWeight="SemiBold" Text="Selected routine" />
-                                        <TextBlock Grid.Row="1" Margin="0,0,10,0" VerticalAlignment="Center" Text="Routine name" />
+                                        <TextBlock Grid.Row="1" Margin="0,0,10,0" VerticalAlignment="Center" TextWrapping="Wrap" Text="Routine name" />
                                          <TextBox Grid.Row="1" Grid.Column="1"
                                                  HorizontalAlignment="Stretch"
                                                  MaxLength="40"
@@ -584,7 +585,7 @@
                                                  PreviewKeyDown="RoutineNameTextBox_PreviewKeyDown"
                                                  PreviewLostKeyboardFocus="RoutineNameTextBox_PreviewLostKeyboardFocus" />
 
-                                        <TextBlock Grid.Row="2" Margin="0,9,10,0" VerticalAlignment="Center" Text="Routine status" />
+                                        <TextBlock Grid.Row="2" Margin="0,9,10,0" VerticalAlignment="Center" TextWrapping="Wrap" Text="Routine status" />
                                         <Grid Grid.Row="2" Grid.Column="1" Margin="0,9,0,0" HorizontalAlignment="Left">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="84" />
@@ -612,7 +613,7 @@
 
                                         <local:RoutineScheduleEditor Grid.Row="4"
                                                                      Grid.ColumnSpan="2"
-                                                                     LabelColumnWidth="190" />
+                                                                     LabelColumnWidth="2*" />
 
                                         <CheckBox Grid.Row="7" Grid.Column="1" Margin="0,9,0,0"
                                                   MaxWidth="520"

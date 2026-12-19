@@ -34,17 +34,17 @@
 
     <DataTemplate x:Key="YearlyDate">
         <StackPanel>
-            <StackPanel Orientation="Horizontal">
-                <ComboBox Width="150" Style="{StaticResource CalendarField}"
+            <WrapPanel>
+                <ComboBox Width="150" Margin="0,2,10,2" Style="{StaticResource CalendarField}"
                           AutomationProperties.Name="Month"
                           ItemsSource="{x:Static local:CalendarSchedule.Months}"
                           DisplayMemberPath="Value" SelectedValuePath="Key"
                           SelectedValue="{Binding SelectedMonth, Mode=TwoWay, NotifyOnSourceUpdated=True}" />
-                <ComboBox Width="80" Margin="10,0,0,0" Style="{StaticResource CalendarField}"
+                <ComboBox Width="80" Margin="0,2,0,2" Style="{StaticResource CalendarField}"
                           AutomationProperties.Name="Day of month"
                           ItemsSource="{Binding YearlyDays}"
                           SelectedItem="{Binding Day, Mode=TwoWay, NotifyOnSourceUpdated=True}" />
-            </StackPanel>
+            </WrapPanel>
             <TextBlock x:Name="LeapDayHint" Visibility="Collapsed"
                        Margin="0,3,0,0" Opacity="0.75" TextWrapping="Wrap"
                        Text="Feb 29 uses Feb 28 in non-leap years." />
