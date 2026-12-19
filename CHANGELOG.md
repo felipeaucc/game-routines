@@ -2,6 +2,24 @@
 
 Notable public changes to Game Routines are documented in this file.
 
+## 1.1.0 - 2026-12-18
+
+### Added
+
+- Added Monthly and Yearly schedules for checklist resets and independent Custom Reminders.
+- Monthly schedules use the last day of shorter months and return to the selected day when available. February 29 schedules use February 28 in non-leap years.
+- Yearly reminders can repeat daily for 1 to 365 days, even when an event continues into the next year. A yearly checklist still resets only once a year.
+
+### Changed
+
+- Settings now stack the game list above the editor in narrow windows. Routine names and reminder fields resize to fit.
+
+### Fixed
+
+- Preserved the chosen weekday when switching from Biweekly to Weekly.
+- Fixed an issue where an open Manage Checklist window could save unconfirmed changes or show an outdated schedule.
+- Prevented duplicate notifications when a reminder fires while its editor is open.
+
 ## 1.0.0 - 2026-08-28
 
 First stable release.

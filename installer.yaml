@@ -1,5 +1,14 @@
 AddonId: GameRoutines_cb076ecb-ea40-4036-8094-f1c554566b49
 Packages:
+  - Version: 1.1.0
+    RequiredApiVersion: 6.6.0
+    ReleaseDate: 2026-12-18
+    PackageUrl: https://github.com/felipeaucc/game-routines/releases/download/v1.1.0/GameRoutines_cb076ecb-ea40-4036-8094-f1c554566b49_1_1_0.pext
+    Changelog:
+      - Added Monthly and Yearly checklist resets and Custom Reminders.
+      - Yearly reminders can repeat daily for up to 365 days without resetting checklist progress.
+      - Improved the settings layout in narrow windows.
+      - Fixed weekday selection, unsaved schedule changes, and duplicate reminders after edits.
   - Version: 1.0.0
     RequiredApiVersion: 6.6.0
     ReleaseDate: 2026-08-28
