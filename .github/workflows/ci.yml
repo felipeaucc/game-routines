@@ -8,6 +8,8 @@ on:
     branches:
       - main
     tags:
+      - '[0-9]*.*.*'
+      # Keep checking prefixed tags so a new one fails validation.
       - 'v*.*.*'
   workflow_dispatch:
     inputs:
