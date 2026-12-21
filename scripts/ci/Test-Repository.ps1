@@ -55,6 +55,16 @@ function Test-ThreePartVersion {
     return $Value -match '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
 }
 
+function Get-ReleaseTag {
+    param([Parameter(Mandatory = $true)][string] $Version)
+
+    # Published installer URLs depend on these original tags.
+    if ($Version -in '0.9.0', '1.0.0', '1.1.0') {
+        return "v$Version"
+    }
+    return $Version
+}
+
 function Read-InstallerManifest {
     param([Parameter(Mandatory = $true)][string] $Path)
 
@@ -270,7 +280,8 @@ for ($packageIndex = 0; $packageIndex -lt $installer.Packages.Count; $packageInd
     }
 
     $underscoredVersion = $packageVersion.Replace('.', '_')
-    $expectedUrl = "https://github.com/felipeaucc/game-routines/releases/download/v$packageVersion/$extensionId`_$underscoredVersion.pext"
+    $packageTag = Get-ReleaseTag -Version $packageVersion
+    $expectedUrl = "https://github.com/felipeaucc/game-routines/releases/download/$packageTag/$extensionId`_$underscoredVersion.pext"
     if ([string]$package['PackageUrl'] -cne $expectedUrl) {
         Stop-Validation "Package $packageVersion URL must be exactly $expectedUrl"
     }
@@ -288,11 +299,9 @@ if ($currentInstallerVersion -cne $extensionVersion) {
 }
 
 if ($Ref.StartsWith('refs/tags/', [System.StringComparison]::Ordinal)) {
-    if ($Ref -notmatch '^refs/tags/v((0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*))$') {
-        Stop-Validation "Version tag must use exact vX.Y.Z syntax: $Ref"
-    }
-    if ($Matches[1] -cne $extensionVersion) {
-        Stop-Validation "Tag version $($Matches[1]) does not match extension version $extensionVersion."
+    $expectedTag = Get-ReleaseTag -Version $extensionVersion
+    if ($Ref -cne "refs/tags/$expectedTag") {
+        Stop-Validation "Expected tag $expectedTag for extension version $extensionVersion, got $Ref."
     }
 }
 
