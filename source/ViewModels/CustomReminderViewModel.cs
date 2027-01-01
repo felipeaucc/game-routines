@@ -8,6 +8,7 @@ namespace GameRoutines
     {
         private readonly GameRoutines plugin;
         private readonly Guid gameId;
+        private readonly TrackedGameSettings original;
 
         public string GameName { get; }
         public TrackedGameSettings EditableReminder { get; }
@@ -22,6 +23,7 @@ namespace GameRoutines
             GameName = !string.IsNullOrWhiteSpace(game?.Name)
                 ? game.Name
                 : trackedGame.CachedGameName ?? "Game";
+            original = CustomReminderService.CreateEditableCopy(trackedGame);
             EditableReminder = CustomReminderService.CreateEditableCopy(trackedGame);
         }
 
@@ -39,7 +41,7 @@ namespace GameRoutines
                 return false;
             }
 
-            return plugin.SaveCustomReminder(gameId, EditableReminder);
+            return plugin.SaveCustomReminder(gameId, original, EditableReminder);
         }
     }
 }

@@ -59,6 +59,7 @@
     <Compile Include="GameRoutinesUiStateChangedEventArgs.cs" />
     <Compile Include="ViewModels\GameTaskStateViewModel.cs" />
     <Compile Include="Services\PersistentNotificationService.cs" />
+    <Compile Include="Services\PluginDataFile.cs" />
     <Compile Include="Services\RoutineService.cs" />
     <Compile Include="Views\RoutineScheduleEditor.xaml.cs">
       <DependentUpon>RoutineScheduleEditor.xaml</DependentUpon>

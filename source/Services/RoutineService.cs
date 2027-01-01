@@ -141,9 +141,16 @@ namespace GameRoutines
                     .Select(a => a.Name ?? string.Empty),
                 StringComparer.OrdinalIgnoreCase);
 
+            var prefix = (baseName ?? string.Empty).Trim();
             for (var number = 1; ; number++)
             {
-                var candidate = RoutineSettings.NormalizeName($"{baseName} {number}");
+                var suffix = $" {number}";
+                var limit = RoutineSettings.MaximumNameLength - suffix.Length;
+                if (prefix.Length > limit)
+                {
+                    prefix = prefix.Substring(0, char.IsHighSurrogate(prefix[limit - 1]) ? limit - 1 : limit);
+                }
+                var candidate = (prefix.TrimEnd() + suffix).TrimStart();
                 if (!usedNames.Contains(candidate))
                 {
                     return candidate;

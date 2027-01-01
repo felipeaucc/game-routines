@@ -12,7 +12,7 @@ using System.Web.Script.Serialization;
 namespace GameRoutines.Tests
 {
     [TestClass]
-    public class SettingsSerializationTests
+    public partial class SettingsSerializationTests
     {
         private static FieldInfo serializerField;
         private static object previousSerializer;

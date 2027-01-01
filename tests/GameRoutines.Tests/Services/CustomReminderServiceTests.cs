@@ -10,6 +10,23 @@ namespace GameRoutines.Tests
     public class CustomReminderServiceTests
     {
         [TestMethod]
+        public void BiweeklyEditor_PreservesInactiveWeeklyDayAfterCadenceChanges()
+        {
+            var game = CreateValidReminder();
+            game.ReminderCadence = ReminderCadence.BiWeekly;
+            game.BiWeeklyReminderAnchorLocal = new DateTime(2099, 2, 12, 8, 0, 0, DateTimeKind.Local);
+            game.ReminderCadence = ReminderCadence.Weekly;
+            game.ReminderDay = DayOfWeek.Monday;
+            game.ReminderCadence = ReminderCadence.BiWeekly;
+            var snapshot = CustomReminderService.CreateEditableCopy(game);
+            Assert.IsTrue(CustomReminderService.MatchesEditorSnapshot(snapshot, game));
+            snapshot.CustomReminderTitle = "Updated";
+            CustomReminderService.Apply(snapshot, game);
+            Assert.AreEqual(DayOfWeek.Monday, game.ReminderDay);
+            Assert.AreEqual(snapshot.BiWeeklyReminderAnchorLocal, game.BiWeeklyReminderAnchorLocal);
+        }
+
+        [TestMethod]
         public void CreateEditableCopy_SourceWithReminder_CopiesEveryReminderField()
         {
             var source = CreateValidReminder();

@@ -55,11 +55,13 @@ function Test-ThreePartVersion {
     return $Value -match '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
 }
 
+$historicalVersions = '0.9.0', '1.0.0', '1.1.0'
+
 function Get-ReleaseTag {
     param([Parameter(Mandatory = $true)][string] $Version)
 
     # Published installer URLs depend on these original tags.
-    if ($Version -in '0.9.0', '1.0.0', '1.1.0') {
+    if ($Version -in $historicalVersions) {
         return "v$Version"
     }
     return $Version
@@ -217,6 +219,9 @@ if ($forbiddenTracked.Count -gt 0) {
 Write-Host 'Checking extension and assembly versions...'
 $extensionContent = [System.IO.File]::ReadAllText($extensionPath)
 $extensionId = Get-SingleMatchValue -Content $extensionContent -Pattern '(?m)^Id:\s*(\S+)\s*$' -Description 'extension Id'
+if ($extensionId -cne 'GameRoutines_cb076ecb-ea40-4036-8094-f1c554566b49') {
+    Stop-Validation 'The published Game Routines extension Id must be preserved.'
+}
 $extensionVersion = Get-SingleMatchValue -Content $extensionContent -Pattern '(?m)^Version:\s*(\S+)\s*$' -Description 'extension Version'
 if (-not (Test-ThreePartVersion -Value $extensionVersion)) {
     Stop-Validation "Extension version must use X.Y.Z with no leading zeroes: $extensionVersion"
@@ -291,6 +296,12 @@ for ($packageIndex = 0; $packageIndex -lt $installer.Packages.Count; $packageInd
         Stop-Validation "Installer packages must be in strict descending order: $previousVersion then $parsedPackageVersion."
     }
     $previousVersion = $parsedPackageVersion
+}
+
+foreach ($historicalVersion in $historicalVersions) {
+    if (-not $knownVersions.Contains($historicalVersion)) {
+        Stop-Validation "Installer history is missing published version $historicalVersion."
+    }
 }
 
 $currentInstallerVersion = [string]$installer.Packages[0]['Version']

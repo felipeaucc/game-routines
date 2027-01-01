@@ -1,10 +1,89 @@
+using Playnite.SDK.Data;
 using System;
 using System.Collections.ObjectModel;
+using System.IO;
+using System.Linq;
 
 namespace GameRoutines
 {
     internal static class SettingsMigrationService
     {
+        // Inspect the saved shape before model defaults can turn missing data into an empty library.
+        private sealed class SettingsHeader
+        {
+            public int? SchemaVersion { get; set; }
+            public bool? UseReadyTag { get; set; }
+            public GameHeader[] TrackedGames { get; set; }
+        }
+
+        private sealed class GameHeader
+        {
+            public Guid GameId { get; set; }
+            public object[] Routines { get; set; }
+            public DayOfWeek? WeeklyResetDay { get; set; }
+        }
+
+        internal static GameRoutinesSettings Read(string json, out bool migrated)
+        {
+            var header = Deserialize<SettingsHeader>(json);
+            if (header.SchemaVersion > GameRoutinesSettings.CurrentSchemaVersion)
+            {
+                throw new InvalidDataException("Game Routines settings require a newer version of the extension.");
+            }
+
+            if (header.TrackedGames == null || header.TrackedGames.Any(game => game == null || game.GameId == Guid.Empty))
+            {
+                throw InvalidSettings();
+            }
+
+            migrated = true;
+            switch (header.SchemaVersion ?? 0)
+            {
+                case 0:
+                    if (header.TrackedGames.Any(game => game.Routines != null) ||
+                        (!header.UseReadyTag.HasValue && !header.TrackedGames.Any(game => game.WeeklyResetDay.HasValue)))
+                    {
+                        throw InvalidSettings();
+                    }
+                    return Migrate(Deserialize<LegacySettingsV0>(json));
+                case 1:
+                    if (header.TrackedGames.Any(game => game.Routines != null))
+                    {
+                        throw InvalidSettings();
+                    }
+                    return Migrate(Deserialize<LegacySettingsV1>(json));
+                case GameRoutinesSettings.CurrentSchemaVersion:
+                    if (header.TrackedGames.Any(game => game.Routines == null || game.Routines.Any(routine => routine == null)))
+                    {
+                        throw InvalidSettings();
+                    }
+                    migrated = false;
+                    var settings = Deserialize<GameRoutinesSettings>(json);
+                    if (settings.DeferredNotifications?.Any(item => item == null || string.IsNullOrWhiteSpace(item.Id)) == true)
+                    {
+                        throw InvalidSettings();
+                    }
+                    return settings;
+                default:
+                    throw InvalidSettings();
+            }
+        }
+
+        private static T Deserialize<T>(string json) where T : class
+        {
+            if (!Serialization.TryFromJson<T>(json, out var result) || result == null)
+            {
+                throw InvalidSettings();
+            }
+
+            return result;
+        }
+
+        private static InvalidDataException InvalidSettings()
+        {
+            return new InvalidDataException("Game Routines could not recognize config.json. Restore a valid backup and restart Playnite.");
+        }
+
         internal static GameRoutinesSettings Migrate(LegacySettingsV1 legacy)
         {
             var migrated = new GameRoutinesSettings

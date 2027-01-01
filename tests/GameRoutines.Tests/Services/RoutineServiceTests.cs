@@ -8,6 +8,20 @@ namespace GameRoutines.Tests
     public class RoutineServiceTests
     {
         [TestMethod]
+        public void GenerateUniqueName_LongBaseReservesRoomForAnIncreasingSuffix()
+        {
+            var prefix = new string('R', RoutineSettings.MaximumNameLength);
+            var routines = new ObservableCollection<RoutineSettings>();
+            for (var index = 1; index <= 10; index++)
+            {
+                var name = RoutineService.GenerateUniqueName(routines, prefix);
+                Assert.AreEqual(RoutineSettings.MaximumNameLength, name.Length);
+                StringAssert.EndsWith(name, " " + index);
+                routines.Add(new RoutineSettings { Name = name });
+            }
+        }
+
+        [TestMethod]
         public void GetOverallState_NullGame_ReturnsComplete()
         {
             Assert.AreEqual(TaskState.COMPLETE, RoutineService.GetOverallState(null));
