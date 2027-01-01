@@ -2,6 +2,20 @@
 
 Notable public changes to Game Routines are documented in this file.
 
+## 1.1.1 - 2026-12-31
+
+### Fixed
+
+- Canceling settings now discards edits even after selecting **Don't show this again** in the automatic completion warning.
+- Adding or removing a tracked game and then canceling settings no longer changes its library tags.
+- Game Routines retries pending notifications after temporary file errors without repeating checklist resets.
+- The Custom Reminder editor now detects changes made in another window and prevents you from overwriting them.
+- Game Routines leaves unreadable settings and settings from a newer version untouched.
+
+### Changed
+
+- The game menu shows completion and reset actions only when they apply to the selected games.
+
 ## 1.1.0 - 2026-12-18
 
 ### Added

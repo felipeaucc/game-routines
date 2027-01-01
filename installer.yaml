@@ -1,5 +1,15 @@
 AddonId: GameRoutines_cb076ecb-ea40-4036-8094-f1c554566b49
 Packages:
+  - Version: 1.1.1
+    RequiredApiVersion: 6.6.0
+    ReleaseDate: 2026-12-31
+    PackageUrl: https://github.com/felipeaucc/game-routines/releases/download/1.1.1/GameRoutines_cb076ecb-ea40-4036-8094-f1c554566b49_1_1_1.pext
+    Changelog:
+      - Canceling settings now discards your edits without applying tag changes from those edits.
+      - Pending notifications recover after temporary file errors without repeating checklist resets.
+      - Game Routines preserves unreadable settings and settings from newer versions.
+      - An open Custom Reminder window can no longer overwrite a newer edit.
+      - The game menu only shows completion and reset actions when they apply.
   - Version: 1.1.0
     RequiredApiVersion: 6.6.0
     ReleaseDate: 2026-12-18
