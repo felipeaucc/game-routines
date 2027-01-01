@@ -18,15 +18,33 @@ namespace GameRoutines
                 CachedGameName = source.CachedGameName,
                 CustomReminderEnabled = source.CustomReminderEnabled,
                 ReminderCadence = source.ReminderCadence,
-                ReminderDay = source.ReminderDay,
                 ReminderCalendar = source.ReminderCalendar.Copy(),
                 YearlyReminderDays = source.YearlyReminderDays,
                 ReminderTime = source.ReminderTime,
                 CustomReminderTitle = source.CustomReminderTitle,
                 CustomReminderMessage = source.CustomReminderMessage,
                 LastReminderProcessedLocal = source.LastReminderProcessedLocal,
-                BiWeeklyReminderAnchorLocal = source.BiWeeklyReminderAnchorLocal
+                BiWeeklyReminderAnchorLocal = source.BiWeeklyReminderAnchorLocal,
+                // Setting a biweekly anchor can also change the saved weekly selection.
+                ReminderDay = source.ReminderDay
             };
+        }
+
+        internal static bool MatchesEditorSnapshot(TrackedGameSettings original, TrackedGameSettings current)
+        {
+            // Include inactive fields because Apply copies them too. Scheduler progress is independent.
+            return original != null && current != null &&
+                   original.CustomReminderEnabled == current.CustomReminderEnabled &&
+                   original.ReminderCadence == current.ReminderCadence &&
+                   original.ReminderDay == current.ReminderDay &&
+                   original.ReminderCalendar.MonthlyDay == current.ReminderCalendar.MonthlyDay &&
+                   original.ReminderCalendar.Month == current.ReminderCalendar.Month &&
+                   original.ReminderCalendar.Day == current.ReminderCalendar.Day &&
+                   original.YearlyReminderDays == current.YearlyReminderDays &&
+                   original.ReminderTime == current.ReminderTime &&
+                   original.CustomReminderTitle == current.CustomReminderTitle &&
+                   original.CustomReminderMessage == current.CustomReminderMessage &&
+                   original.BiWeeklyReminderAnchorLocal == current.BiWeeklyReminderAnchorLocal;
         }
 
         public static void Apply(TrackedGameSettings source, TrackedGameSettings target)
@@ -38,7 +56,6 @@ namespace GameRoutines
 
             target.CustomReminderEnabled = source.CustomReminderEnabled;
             target.ReminderCadence = source.ReminderCadence;
-            target.ReminderDay = source.ReminderDay;
             target.ReminderCalendar = source.ReminderCalendar.Copy();
             target.YearlyReminderDays = source.YearlyReminderDays;
             target.ReminderTime = source.ReminderTime;
@@ -52,6 +69,7 @@ namespace GameRoutines
             }
 
             target.BiWeeklyReminderAnchorLocal = source.BiWeeklyReminderAnchorLocal;
+            target.ReminderDay = source.ReminderDay;
         }
 
         public static void Validate(

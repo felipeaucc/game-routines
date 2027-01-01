@@ -28,8 +28,7 @@ namespace GameRoutines
 
     internal sealed class PendingNotificationLedger
     {
-        public List<PendingGameRoutinesNotification> Notifications { get; set; } =
-            new List<PendingGameRoutinesNotification>();
+        public List<PendingGameRoutinesNotification> Notifications { get; set; }
     }
 
     internal sealed class PersistentNotificationService : IDisposable
@@ -39,7 +38,9 @@ namespace GameRoutines
         private readonly string ledgerPath;
         private readonly Dictionary<string, NotificationMessage> activeMessages =
             new Dictionary<string, NotificationMessage>(StringComparer.Ordinal);
-        private PendingNotificationLedger ledger = new PendingNotificationLedger();
+        private PendingNotificationLedger ledger;
+        private bool needsSave;
+        private bool reportedFailure;
         private bool isStarted;
         private bool isShuttingDown;
 
@@ -63,47 +64,40 @@ namespace GameRoutines
 
             isStarted = true;
             isShuttingDown = false;
-            LoadLedger();
             notifications.Messages.CollectionChanged += Messages_CollectionChanged;
-            RestorePendingNotifications();
         }
 
-        public void Post(
-            string id,
-            Guid gameId,
-            Guid? routineId,
-            string source,
-            DateTime occurrenceLocal,
-            string title,
-            string message,
-            NotificationType type)
+        public bool TryStore(IEnumerable<PendingGameRoutinesNotification> pending)
         {
-            if (string.IsNullOrWhiteSpace(id))
+            if (ledger == null && !TryLoadLedger())
             {
-                throw new ArgumentException("A stable notification ID is required.", nameof(id));
+                return false;
             }
 
-            var pending = ledger.Notifications.FirstOrDefault(a =>
-                string.Equals(a.Id, id, StringComparison.Ordinal));
             if (pending == null)
             {
-                pending = new PendingGameRoutinesNotification
-                {
-                    Id = id,
-                    GameId = gameId,
-                    RoutineId = routineId,
-                    Source = source,
-                    OccurrenceLocal = DateTime.SpecifyKind(occurrenceLocal, DateTimeKind.Local),
-                    Title = title,
-                    Message = message,
-                    CreatedLocal = DateTime.Now,
-                    Type = type
-                };
-                ledger.Notifications.Add(pending);
-                SaveLedger();
+                return !needsSave || TrySaveLedger();
             }
 
-            EnsureActive(pending);
+            var originalCount = ledger.Notifications.Count;
+            var ids = new HashSet<string>(ledger.Notifications.Select(item => item.Id), StringComparer.Ordinal);
+            foreach (var item in pending)
+            {
+                if (ids.Add(item.Id))
+                {
+                    ledger.Notifications.Add(item);
+                }
+            }
+
+            var added = ledger.Notifications.Count - originalCount;
+            if ((!needsSave && added == 0) || TrySaveLedger())
+            {
+                return true;
+            }
+
+            // Uncommitted additions belong only to the fallback in settings, never to active messages.
+            ledger.Notifications.RemoveRange(originalCount, added);
+            return false;
         }
 
         public void Dispose()
@@ -118,6 +112,11 @@ namespace GameRoutines
                 return;
             }
 
+            if (needsSave)
+            {
+                TrySaveLedger();
+            }
+
             isShuttingDown = true;
             notifications.Messages.CollectionChanged -= Messages_CollectionChanged;
             foreach (var message in activeMessages.Values.ToList())
@@ -129,59 +128,84 @@ namespace GameRoutines
             isStarted = false;
         }
 
-        private void LoadLedger()
+        private bool TryLoadLedger()
         {
             try
             {
-                if (!File.Exists(ledgerPath))
+                var json = File.ReadAllText(ledgerPath);
+                if (!Serialization.TryFromJson<PendingNotificationLedger>(json, out var loaded) ||
+                    loaded?.Notifications == null ||
+                    loaded.Notifications.Any(item => item == null || string.IsNullOrWhiteSpace(item.Id)))
                 {
-                    ledger = new PendingNotificationLedger();
-                    return;
+                    return ReportFailure();
                 }
 
-                ledger = Serialization.FromJsonFile<PendingNotificationLedger>(ledgerPath) ??
-                    new PendingNotificationLedger();
-                ledger.Notifications = (ledger.Notifications ?? new List<PendingGameRoutinesNotification>())
-                    .Where(a => a != null && !string.IsNullOrWhiteSpace(a.Id))
-                    .GroupBy(a => a.Id, StringComparer.Ordinal)
-                    .Select(a => a.First())
+                loaded.Notifications = loaded.Notifications
+                    .GroupBy(item => item.Id, StringComparer.Ordinal)
+                    .Select(group => group.First())
                     .ToList();
+                ledger = loaded;
             }
-            catch (Exception exception)
+            catch (FileNotFoundException)
             {
-                logger.Error(exception, $"Failed to load pending Game Routines notifications from {ledgerPath}.");
-                ledger = new PendingNotificationLedger();
+                ledger = new PendingNotificationLedger { Notifications = new List<PendingGameRoutinesNotification>() };
             }
+            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
+            {
+                return ReportFailure();
+            }
+
+            reportedFailure = false;
+            return true;
         }
 
-        private void SaveLedger()
+        private bool TrySaveLedger()
         {
             try
             {
-                var directory = Path.GetDirectoryName(ledgerPath);
-                Directory.CreateDirectory(directory);
-                var temporaryPath = ledgerPath + ".tmp";
-                File.WriteAllText(temporaryPath, Serialization.ToJson(ledger, true));
-                if (File.Exists(ledgerPath))
-                {
-                    File.Replace(temporaryPath, ledgerPath, null);
-                }
-                else
-                {
-                    File.Move(temporaryPath, ledgerPath);
-                }
+                PluginDataFile.Write(ledgerPath, ledger);
+                needsSave = false;
+                reportedFailure = false;
+                return true;
             }
-            catch (Exception exception)
+            catch (Exception)
             {
-                logger.Error(exception, $"Failed to save pending Game Routines notifications to {ledgerPath}.");
+                return ReportFailure();
             }
         }
 
-        private void RestorePendingNotifications()
+        private bool ReportFailure()
         {
+            if (!reportedFailure)
+            {
+                logger.Error("Game Routines could not read or save pending-notifications.json. Check the file and its permissions. Retrying automatically.");
+                reportedFailure = true;
+            }
+            return false;
+        }
+
+        public void RestorePendingNotifications(IEnumerable<PendingGameRoutinesNotification> deferred = null)
+        {
+            if (!isStarted || ledger == null)
+            {
+                return;
+            }
+
+            var waiting = deferred == null ? null : new HashSet<string>(deferred.Select(item => item.Id), StringComparer.Ordinal);
             foreach (var pending in ledger.Notifications.ToList())
             {
-                EnsureActive(pending);
+                if (waiting?.Contains(pending.Id) == true)
+                {
+                    continue;
+                }
+                try
+                {
+                    EnsureActive(pending);
+                }
+                catch (Exception error)
+                {
+                    logger.Error($"Could not display a Game Routines notification ({error.GetType().Name}). Retrying automatically.");
+                }
             }
         }
 
@@ -201,8 +225,8 @@ namespace GameRoutines
             }
 
             var message = new NotificationMessage(pending.Id, pending.DisplayText, pending.Type);
-            Attach(message);
             notifications.Add(message);
+            Attach(message);
         }
 
         private void Attach(NotificationMessage message)
@@ -238,6 +262,11 @@ namespace GameRoutines
 
         private void Messages_CollectionChanged(object sender, NotifyCollectionChangedEventArgs args)
         {
+            if (ledger == null)
+            {
+                return;
+            }
+
             if (args.OldItems != null)
             {
                 foreach (NotificationMessage message in args.OldItems)
@@ -271,16 +300,18 @@ namespace GameRoutines
 
             if (args.Action == NotifyCollectionChangedAction.Reset && !isShuttingDown)
             {
-                var remainingIds = new HashSet<string>(
-                    notifications.Messages.Where(a => a != null).Select(a => a.Id),
-                    StringComparer.Ordinal);
-                var removedIds = ledger.Notifications
-                    .Where(a => !remainingIds.Contains(a.Id))
-                    .Select(a => a.Id)
-                    .ToList();
-                foreach (var id in removedIds)
+                var removed = activeMessages.Values.Where(message => !notifications.Messages.Contains(message)).ToList();
+                foreach (var message in removed)
                 {
-                    RemovePending(id);
+                    message.Closed -= Message_Closed;
+                    activeMessages.Remove(message.Id);
+                }
+
+                var ids = new HashSet<string>(removed.Select(message => message.Id), StringComparer.Ordinal);
+                if (ledger.Notifications.RemoveAll(item => ids.Contains(item.Id)) > 0)
+                {
+                    needsSave = true;
+                    TrySaveLedger();
                 }
             }
         }
@@ -291,7 +322,8 @@ namespace GameRoutines
                 string.Equals(a.Id, id, StringComparison.Ordinal)) > 0;
             if (removed)
             {
-                SaveLedger();
+                needsSave = true;
+                TrySaveLedger();
             }
         }
     }

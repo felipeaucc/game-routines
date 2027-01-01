@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
+using System.IO;
 using System.Linq;
 using System.Windows.Input;
 
@@ -614,6 +615,9 @@ namespace GameRoutines
             set => SetValue(ref schemaVersion, value);
         }
 
+        // Saved with the occurrence until the notification ledger confirms the same ID.
+        public List<PendingGameRoutinesNotification> DeferredNotifications { get; set; }
+
         public bool UseTasksAvailableTag
         {
             get => useTasksAvailableTag;
@@ -650,6 +654,7 @@ namespace GameRoutines
     {
         private const int MaximumSearchResults = 50;
         private readonly GameRoutines plugin;
+        private readonly string configPath;
         private readonly List<LibraryGameOption> availableGames = new List<LibraryGameOption>();
         private GameRoutinesSettings editingClone;
         private GameRoutinesSettings settings;
@@ -840,10 +845,11 @@ namespace GameRoutines
         public GameRoutinesSettingsViewModel(GameRoutines plugin)
         {
             this.plugin = plugin;
+            configPath = Path.Combine(plugin.GetPluginUserDataPath(), "config.json");
             Settings = LoadSettings(out var migrated);
             if (migrated)
             {
-                plugin.SavePluginSettings(Settings);
+                SaveBackgroundChanges();
             }
 
             AddGameCommand = new RelayCommand(AddSelectedGame, () => CanAddSelectedGame);
@@ -879,12 +885,16 @@ namespace GameRoutines
 
         public void CancelEdit()
         {
-            var discardedSettings = Settings;
-            Settings = editingClone ?? SettingsMigrationService.CreateEmpty();
+            if (editingClone == null)
+            {
+                return;
+            }
+
+            Settings = editingClone;
             editingClone = null;
             SelectedTrackedGame = null;
             plugin.SetSettingsEditing(false);
-            plugin.ApplySettingsChanges(discardedSettings, Settings);
+            plugin.NotifyUiStateChanged();
             RefreshLibraryGames();
         }
 
@@ -1344,25 +1354,30 @@ namespace GameRoutines
             }
         }
 
+        internal void SaveBackgroundChanges()
+        {
+            PluginDataFile.Write(configPath, Settings);
+        }
+
         private GameRoutinesSettings LoadSettings(out bool migrated)
         {
-            var loaded = plugin.LoadPluginSettings<GameRoutinesSettings>();
-            if (loaded != null && loaded.SchemaVersion >= GameRoutinesSettings.CurrentSchemaVersion)
+            // The SDK returns null for both a missing config and a JSON null. Only the former is a new install.
+            string json;
+            try
             {
-                migrated = false;
-                return loaded;
+                json = File.ReadAllText(configPath);
             }
-
-            if (loaded != null && loaded.SchemaVersion == 1)
+            catch (FileNotFoundException)
             {
-                var legacyV1 = plugin.LoadPluginSettings<LegacySettingsV1>();
                 migrated = true;
-                return legacyV1 == null ? SettingsMigrationService.CreateEmpty() : SettingsMigrationService.Migrate(legacyV1);
+                return SettingsMigrationService.CreateEmpty();
+            }
+            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
+            {
+                throw new InvalidDataException("Game Routines could not read config.json. Check file access and restart Playnite.");
             }
 
-            var legacyV0 = plugin.LoadPluginSettings<LegacySettingsV0>();
-            migrated = true;
-            return legacyV0 == null ? SettingsMigrationService.CreateEmpty() : SettingsMigrationService.Migrate(legacyV0);
+            return SettingsMigrationService.Read(json, out migrated);
         }
 
         private static string GetLibraryContext(Game game)

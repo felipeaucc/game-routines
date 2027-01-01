@@ -36,7 +36,9 @@ namespace GameRoutines
         private readonly Dictionary<Guid, Window> openManageChecklistWindows = new Dictionary<Guid, Window>();
         private readonly Dictionary<Guid, Window> openCustomReminderWindows = new Dictionary<Guid, Window>();
         private readonly PersistentNotificationService persistentNotifications;
+        private readonly HashSet<Guid> pendingResetGameIds = new HashSet<Guid>();
         private DispatcherTimer schedulerTimer;
+        private bool scheduleSavePending;
         private bool isProcessingSchedules;
         private bool isSettingsEditing;
 
@@ -106,7 +108,7 @@ namespace GameRoutines
             persistentNotifications.Start();
             ReconcileAllChecklistStates();
             ReconcileAllTasksAvailableTags();
-            ProcessDueEvents();
+            ProcessDueEvents(DateTime.Now);
 
             schedulerTimer = new DispatcherTimer(DispatcherPriority.Background)
             {
@@ -140,8 +142,8 @@ namespace GameRoutines
                 .Select(a => a.First())
                 .ToList();
             var selectedIds = new HashSet<Guid>(selectedGames.Select(a => a.Id));
-            var hasTrackedGame = selectedIds.Any(IsGameTracked);
-            var hasUntrackedGame = selectedIds.Any(a => !IsGameTracked(a));
+            var trackedGames = settings.TrackedGames.Where(game => selectedIds.Contains(game.GameId)).ToList();
+            var hasUntrackedGame = selectedIds.Count > trackedGames.Count;
 
             if (hasUntrackedGame)
             {
@@ -155,7 +157,7 @@ namespace GameRoutines
                 };
             }
 
-            if (hasTrackedGame)
+            if (trackedGames.Count > 0)
             {
                 yield return new GameMenuItem
                 {
@@ -164,26 +166,32 @@ namespace GameRoutines
                     Action = actionArgs => OpenSelectedChecklist(actionArgs.Games)
                 };
 
-                yield return new GameMenuItem
+                if (trackedGames.Any(game => game.ParticipatingRoutineCount > 0))
                 {
-                    MenuSection = "Game Routines",
-                    Description = "Mark Tasks as Complete",
-                    Action = actionArgs => SetSelectedGamesState(actionArgs.Games, TaskState.COMPLETE)
-                };
+                    yield return new GameMenuItem
+                    {
+                        MenuSection = "Game Routines",
+                        Description = "Mark Tasks as Complete",
+                        Action = actionArgs => SetSelectedGamesState(actionArgs.Games, TaskState.COMPLETE)
+                    };
 
-                yield return new GameMenuItem
-                {
-                    MenuSection = "Game Routines",
-                    Description = "Mark Tasks as Incomplete",
-                    Action = actionArgs => SetSelectedGamesState(actionArgs.Games, TaskState.INCOMPLETE)
-                };
+                    yield return new GameMenuItem
+                    {
+                        MenuSection = "Game Routines",
+                        Description = "Mark Tasks as Incomplete",
+                        Action = actionArgs => SetSelectedGamesState(actionArgs.Games, TaskState.INCOMPLETE)
+                    };
+                }
 
-                yield return new GameMenuItem
+                if (trackedGames.Any(game => game.Routines.Count > 0))
                 {
-                    MenuSection = "Game Routines",
-                    Description = "Reset All Routine Checklists",
-                    Action = actionArgs => ResetSelectedGamesChecklists(actionArgs.Games)
-                };
+                    yield return new GameMenuItem
+                    {
+                        MenuSection = "Game Routines",
+                        Description = "Reset All Routine Checklists",
+                        Action = actionArgs => ResetSelectedGamesChecklists(actionArgs.Games)
+                    };
+                }
             }
 
             yield return new GameMenuItem
@@ -199,7 +207,7 @@ namespace GameRoutines
             isSettingsEditing = editing;
             if (!editing)
             {
-                ProcessDueEvents();
+                ProcessDueEvents(DateTime.Now);
             }
         }
 
@@ -265,11 +273,23 @@ namespace GameRoutines
             }
         }
 
-        internal bool SaveCustomReminder(Guid gameId, TrackedGameSettings editedReminder)
+        internal bool SaveCustomReminder(Guid gameId, TrackedGameSettings original, TrackedGameSettings editedReminder)
         {
             var trackedGame = FindTrackedGame(gameId);
-            if (trackedGame == null || editedReminder == null)
+            if (editedReminder == null)
             {
+                return false;
+            }
+
+            if (isSettingsEditing || !CustomReminderService.MatchesEditorSnapshot(original, trackedGame))
+            {
+                PlayniteApi.Dialogs.ShowMessage(
+                    isSettingsEditing
+                        ? "Finish editing Game Routines settings before saving this reminder."
+                        : "This reminder changed while the window was open. Reopen it to review the latest settings.",
+                    "Game Routines",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
                 return false;
             }
 
@@ -474,7 +494,10 @@ namespace GameRoutines
             }
 
             trackedGame.Routines.Remove(routine);
-            CloseRoutineChecklistWindow(trackedGame.GameId, routine.Id);
+            if (persistChanges)
+            {
+                CloseRoutineChecklistWindow(trackedGame.GameId, routine.Id);
+            }
             for (var index = 0; index < trackedGame.Routines.Count; index++)
             {
                 trackedGame.Routines[index].Order = index;
@@ -789,9 +812,7 @@ namespace GameRoutines
                 return false;
             }
 
-            ChecklistService.Reset(routine);
-            ApplyRoutineState(trackedGame, routine, TaskState.INCOMPLETE, false, "checklist reset");
-            ReconcileChecklistDrivenState(trackedGame, routine, "checklist reset reconciliation");
+            ResetRoutine(trackedGame, routine, "checklist reset");
             if (persistChanges)
             {
                 PersistAndReconcile(new[] { trackedGame });
@@ -867,10 +888,10 @@ namespace GameRoutines
                     openChecklistWindows[removedGameId].Close();
                 }
 
+                var routineKeys = new HashSet<string>(current.TrackedGames.SelectMany(game =>
+                    game.Routines.Select(routine => GetRoutineWindowKey(game.GameId, routine.Id))));
                 foreach (var routineWindowKey in openRoutineChecklistWindows.Keys
-                    .Where(key => !currentById.Keys.Any(gameId =>
-                        key.StartsWith($"{gameId:N}:", StringComparison.OrdinalIgnoreCase)))
-                    .ToList())
+                    .Where(key => !routineKeys.Contains(key)).ToList())
                 {
                     openRoutineChecklistWindows[routineWindowKey].Close();
                 }
@@ -887,11 +908,11 @@ namespace GameRoutines
                     openCustomReminderWindows[removedGameId].Close();
                 }
 
-                if (previous?.TrackedGames != null)
+                if (previous?.UseTasksAvailableTag == true)
                 {
                     foreach (var oldGame in previous.TrackedGames)
                     {
-                        if (!currentById.TryGetValue(oldGame.GameId, out var newGame) || !newGame.Enabled)
+                        if (!current.UseTasksAvailableTag || !currentById.ContainsKey(oldGame.GameId))
                         {
                             UpdateTasksAvailableTag(oldGame.GameId, false);
                         }
@@ -903,7 +924,6 @@ namespace GameRoutines
                     ReconcileTasksAvailableTag(trackedGame);
                 }
 
-                ProcessDueEvents();
                 NotifyUiStateChanged();
             }
             catch (Exception exception)
@@ -919,11 +939,16 @@ namespace GameRoutines
 
         private void SchedulerTimer_Tick(object sender, EventArgs args)
         {
-            ProcessDueEvents();
+            ProcessDueEvents(DateTime.Now);
         }
 
         private void StopScheduler()
         {
+            if (scheduleSavePending && !isSettingsEditing)
+            {
+                scheduleSavePending = !TrySaveScheduledChanges();
+            }
+
             if (schedulerTimer == null)
             {
                 return;
@@ -1159,9 +1184,9 @@ namespace GameRoutines
             openCustomReminderWindows.Clear();
         }
 
-        private void ProcessDueEvents()
+        internal void ProcessDueEvents(DateTime now)
         {
-            if (isProcessingSchedules || isSettingsEditing || !PlayniteApi.Database.IsOpen)
+            if (isProcessingSchedules || isSettingsEditing)
             {
                 return;
             }
@@ -1169,18 +1194,22 @@ namespace GameRoutines
             isProcessingSchedules = true;
             try
             {
-                var now = DateTime.Now;
-                foreach (var trackedGame in settings.TrackedGames.ToList())
+                if (PlayniteApi.Database.IsOpen)
                 {
-                    try
+                    foreach (var trackedGame in settings.TrackedGames.ToList())
                     {
-                        ProcessTrackedGame(now, trackedGame);
-                    }
-                    catch (Exception exception)
-                    {
-                        logger.Error(exception, $"Failed to process schedules for tracked game {trackedGame.GameId}.");
+                        try
+                        {
+                            ProcessTrackedGame(now, trackedGame);
+                        }
+                        catch (Exception exception)
+                        {
+                            logger.Error(exception, $"Failed to process schedules for tracked game {trackedGame.GameId}.");
+                        }
                     }
                 }
+
+                FlushScheduledChanges();
             }
             catch (Exception exception)
             {
@@ -1190,6 +1219,73 @@ namespace GameRoutines
             {
                 isProcessingSchedules = false;
             }
+        }
+
+        private void FlushScheduledChanges()
+        {
+            // First save occurrences and their messages together. A failed write must not replay
+            // a reset in memory, or let the user dismiss a reminder that will fire again on restart.
+            if (scheduleSavePending)
+            {
+                scheduleSavePending = !TrySaveScheduledChanges();
+            }
+
+            if (!scheduleSavePending && pendingResetGameIds.Count > 0)
+            {
+                foreach (var gameId in pendingResetGameIds.ToList())
+                {
+                    try
+                    {
+                        ReconcileTrackedGameTag(gameId);
+                        NotifyUiStateChanged(gameId);
+                        pendingResetGameIds.Remove(gameId);
+                    }
+                    catch (Exception error)
+                    {
+                        logger.Error($"Game Routines could not refresh a game after reset ({error.GetType().Name}). Retrying automatically.");
+                    }
+                }
+            }
+
+            var deferred = settings.Settings.DeferredNotifications;
+            if (persistentNotifications.TryStore(scheduleSavePending ? null : deferred) &&
+                !scheduleSavePending && deferred != null)
+            {
+                // The ledger deduplicates by ID if we restart between these two writes.
+                settings.Settings.DeferredNotifications = null;
+                if (!TrySaveScheduledChanges())
+                {
+                    settings.Settings.DeferredNotifications = deferred;
+                }
+            }
+
+            persistentNotifications.RestorePendingNotifications(settings.Settings.DeferredNotifications);
+        }
+
+        private bool TrySaveScheduledChanges()
+        {
+            try
+            {
+                settings.SaveBackgroundChanges();
+                return true;
+            }
+            catch (Exception error)
+            {
+                logger.Error($"Game Routines could not save scheduled changes to config.json ({error.GetType().Name}). Retrying automatically.");
+                return false;
+            }
+        }
+
+        private void QueueNotification(PendingGameRoutinesNotification notification)
+        {
+            notification.CreatedLocal = DateTime.Now;
+            notification.OccurrenceLocal = DateTime.SpecifyKind(notification.OccurrenceLocal, DateTimeKind.Local);
+            if (settings.Settings.DeferredNotifications == null)
+            {
+                settings.Settings.DeferredNotifications = new List<PendingGameRoutinesNotification>();
+            }
+            settings.Settings.DeferredNotifications.Add(notification);
+            scheduleSavePending = true;
         }
 
         private void ProcessTrackedGame(DateTime now, TrackedGameSettings trackedGame)
@@ -1205,11 +1301,10 @@ namespace GameRoutines
                 return;
             }
 
-            var settingsChanged = false;
             if (!string.Equals(trackedGame.CachedGameName, game.Name, StringComparison.Ordinal))
             {
                 trackedGame.CachedGameName = game.Name;
-                settingsChanged = true;
+                scheduleSavePending = true;
             }
 
             foreach (var routine in trackedGame.Routines.Where(a => a != null))
@@ -1218,7 +1313,7 @@ namespace GameRoutines
                     !routine.BiWeeklyResetAnchorLocal.HasValue)
                 {
                     ScheduleService.PrepareResetScheduleAfterChange(routine, now);
-                    settingsChanged = true;
+                    scheduleSavePending = true;
                 }
             }
 
@@ -1227,7 +1322,7 @@ namespace GameRoutines
                 !trackedGame.BiWeeklyReminderAnchorLocal.HasValue)
             {
                 ScheduleService.PrepareReminderScheduleAfterChange(trackedGame, now);
-                settingsChanged = true;
+                scheduleSavePending = true;
             }
 
             foreach (var routine in trackedGame.Routines.OrderBy(a => a.Order).ToList())
@@ -1235,19 +1330,12 @@ namespace GameRoutines
                 if (ScheduleService.TryGetDueReset(now, routine, out var resetOccurrence))
                 {
                     ProcessReset(trackedGame, routine, game, resetOccurrence);
-                    settingsChanged = false;
                 }
             }
 
             if (ScheduleService.TryGetDueReminder(now, trackedGame, out var reminderOccurrence))
             {
                 ProcessCustomReminder(trackedGame, game, reminderOccurrence);
-                settingsChanged = false;
-            }
-
-            if (settingsChanged)
-            {
-                SavePluginSettings(settings.Settings);
             }
         }
 
@@ -1269,6 +1357,13 @@ namespace GameRoutines
             return game;
         }
 
+        private void ResetRoutine(TrackedGameSettings game, RoutineSettings routine, string reason)
+        {
+            ChecklistService.Reset(routine);
+            ApplyRoutineState(game, routine, TaskState.INCOMPLETE, false, reason);
+            ReconcileChecklistDrivenState(game, routine, $"{reason} reconciliation");
+        }
+
         private void ProcessReset(
             TrackedGameSettings trackedGame,
             RoutineSettings routine,
@@ -1276,25 +1371,22 @@ namespace GameRoutines
             DateTime occurrence)
         {
             var reason = $"{CadenceDisplay.GetName(routine.ResetCadence).ToLowerInvariant()} reset";
-            ChecklistService.Reset(routine);
-            ApplyRoutineState(trackedGame, routine, TaskState.INCOMPLETE, false, reason);
-            ReconcileChecklistDrivenState(trackedGame, routine, $"{reason} checklist reconciliation");
+            ResetRoutine(trackedGame, routine, reason);
             routine.LastResetProcessedLocal = occurrence;
-
-            PersistAndReconcile(new[] { trackedGame });
 
             var gameName = GetDisplayName(trackedGame, game);
             var routineName = GetRoutineDisplayName(routine);
-            var notificationId = $"GameRoutines_Reset_{game.Id:N}_{routine.Id:N}_{occurrence.Ticks}";
-            persistentNotifications.Post(
-                notificationId,
-                game.Id,
-                routine.Id,
-                "RoutineReset",
-                occurrence,
-                $"{gameName.ToUpperInvariant()}: {routineName.ToUpperInvariant()} RESET",
-                "Tasks are available.",
-                NotificationType.Info);
+            QueueNotification(new PendingGameRoutinesNotification
+            {
+                Id = $"GameRoutines_Reset_{game.Id:N}_{routine.Id:N}_{occurrence.Ticks}",
+                GameId = game.Id,
+                RoutineId = routine.Id,
+                Source = "RoutineReset",
+                OccurrenceLocal = occurrence,
+                Title = $"{gameName.ToUpperInvariant()}: {routineName.ToUpperInvariant()} RESET",
+                Message = "Tasks are available."
+            });
+            pendingResetGameIds.Add(trackedGame.GameId);
 
             logger.Info(
                 $"Processed {CadenceDisplay.GetName(routine.ResetCadence).ToLowerInvariant()} reset for " +
@@ -1308,20 +1400,16 @@ namespace GameRoutines
             DateTime occurrence)
         {
             trackedGame.LastReminderProcessedLocal = occurrence;
-            SavePluginSettings(settings.Settings);
-
-            var notificationId =
-                $"GameRoutines_Reminder_{trackedGame.ReminderCadence}_{game.Id:N}_{occurrence.Ticks}";
             var name = GetDisplayName(trackedGame, game).ToUpperInvariant();
-            persistentNotifications.Post(
-                notificationId,
-                game.Id,
-                null,
-                "CustomReminder",
-                occurrence,
-                $"{name}: {trackedGame.CustomReminderTitle}",
-                trackedGame.CustomReminderMessage,
-                NotificationType.Info);
+            QueueNotification(new PendingGameRoutinesNotification
+            {
+                Id = $"GameRoutines_Reminder_{trackedGame.ReminderCadence}_{game.Id:N}_{occurrence.Ticks}",
+                GameId = game.Id,
+                Source = "CustomReminder",
+                OccurrenceLocal = occurrence,
+                Title = $"{name}: {trackedGame.CustomReminderTitle}",
+                Message = trackedGame.CustomReminderMessage
+            });
 
             logger.Info(
                 $"Processed custom reminder for {GetDisplayName(trackedGame, game)} " +
@@ -1393,9 +1481,7 @@ namespace GameRoutines
 
                 foreach (var entry in routines)
                 {
-                    ChecklistService.Reset(entry.Routine);
-                    ApplyRoutineState(entry.Game, entry.Routine, TaskState.INCOMPLETE, false, "checklist reset");
-                    ReconcileChecklistDrivenState(entry.Game, entry.Routine, "checklist reset reconciliation");
+                    ResetRoutine(entry.Game, entry.Routine, "checklist reset");
                 }
 
                 PersistAndReconcile(trackedGames);
@@ -1522,13 +1608,21 @@ namespace GameRoutines
                 window.ShowDialog();
                 if (warningView.DontShowAgain)
                 {
-                    settings.Settings.ShowBlockedManualStateWarning = false;
-                    SavePluginSettings(settings.Settings);
+                    SuppressBlockedManualStateWarning();
                 }
             }
             catch (Exception exception)
             {
                 logger.Error(exception, "Failed to show the blocked manual status warning.");
+            }
+        }
+
+        internal void SuppressBlockedManualStateWarning()
+        {
+            settings.Settings.ShowBlockedManualStateWarning = false;
+            if (!isSettingsEditing)
+            {
+                SavePluginSettings(settings.Settings);
             }
         }
 
@@ -1616,10 +1710,7 @@ namespace GameRoutines
                 trackedGame.NotifyOverallStateChanged();
             }
 
-            if (changed)
-            {
-                SavePluginSettings(settings.Settings);
-            }
+            scheduleSavePending |= changed;
         }
 
         private void ApplyRoutineState(
@@ -1661,7 +1752,10 @@ namespace GameRoutines
                 trackedGame.NotifyOverallStateChanged();
             }
 
-            SavePluginSettings(settings.Settings);
+            if (!isSettingsEditing)
+            {
+                SavePluginSettings(settings.Settings);
+            }
             foreach (var trackedGame in affectedGames)
             {
                 ReconcileTasksAvailableTag(trackedGame);
@@ -1675,9 +1769,13 @@ namespace GameRoutines
 
         private void ReconcileTasksAvailableTag(TrackedGameSettings trackedGame)
         {
+            if (isSettingsEditing || !settings.Settings.UseTasksAvailableTag)
+            {
+                return;
+            }
+
             UpdateTasksAvailableTag(
                 trackedGame.GameId,
-                settings.Settings.UseTasksAvailableTag &&
                 trackedGame.Enabled &&
                 trackedGame.CurrentState == TaskState.INCOMPLETE);
         }

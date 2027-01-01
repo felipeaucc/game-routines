@@ -68,7 +68,7 @@ When automatic completion from checklist is enabled for a routine:
 
 The checklist controls that routine's state while automatic completion is enabled.
 
-Checklist management is available through **Open Checklist** and **Manage Checklist** context-menu actions and in separate windows that can remain open while you continue using Playnite.
+Right-click a tracked game and choose **Game Routines** > **Open Checklist**. Use **Manage Checklist** on a routine to edit its items and reset schedule. You can keep these windows open while using Playnite.
 
 ![Game Routines checklist management window](assets/screenshots/02-manage-checklist.png)
 
@@ -85,6 +85,10 @@ When you reopen Playnite, only the latest missed reminder is due. For a multi-da
 ## Notifications
 
 Game Routines uses Playnite's internal notification system instead of external Windows notifications. Its notification records are saved so pending Game Routines notifications remain available even after a Playnite restart.
+
+If Game Routines cannot read or save `pending-notifications.json`, it keeps new notifications in its settings and retries automatically. New notifications appear once the file is available again. Checklists still reset on schedule. If the file is damaged, back it up before restoring a valid copy with Playnite closed.
+
+If the settings file is unreadable or comes from a newer version, Game Routines leaves it untouched and stops loading. Check file access, install a compatible version or restore a valid settings backup before restarting Playnite.
 
 ## Theme compatibility
 

@@ -64,6 +64,9 @@
     <Compile Include="Settings\SettingsLayoutTests.cs" />
     <Compile Include="Settings\SettingsMigrationServiceTests.cs" />
     <Compile Include="Settings\SettingsSerializationTests.cs" />
+    <Compile Include="Settings\SettingsSerializationTests.Notifications.cs" />
+    <Compile Include="Settings\SettingsSerializationTests.Plugin.cs" />
+    <Compile Include="TestData\TestPlaynite.cs" />
     <Compile Include="TestData\TestSettingsFactory.cs" />
   </ItemGroup>
   <ItemGroup>
